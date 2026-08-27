@@ -255,3 +255,210 @@ later GLM-5.2 independent QA step.
   deferred exactly as directed by TASK-002.
 - TASK-002 is implemented but not accepted. It must now stop for DeepSeek and
   GLM-5.2 independent review before any TASK-003 work.
+
+---
+
+# TASK-003 Phase 1 Implementation Report
+
+## Result
+
+TASK-003 Phase 1 Application Ports are implemented and ready for independent
+review under the limited freeze waiver in DEC-012. The implementation baseline
+was commit `c801a097db186ae004e479454459394200928973`, also resolved by tag
+`wonder-quest-task-003-phase1-approved`.
+
+This phase defines interfaces and integration ID types only. It does not claim
+live Agent Stack compatibility, and no adapter, runtime wiring, or later task
+was started.
+
+## Skill and OpenAPI evidence
+
+The `agent-stack-developer` Skill and its bundled OpenAPI were read before
+implementation. Bundled OpenAPI SHA-256:
+
+```text
+880F6FAF33F307EFB9EED3F1127400F92C8F8ACEDF001067FC7BC9E74DF7AA08
+```
+
+The AgentStackPort preserves the verified operation shape:
+
+- Projects are listed without Project context.
+- Agents are listed without an invented Project parameter.
+- Session creation carries `AgentStackProjectId` and an optional
+  `AgentStackAgentId`.
+- Turn creation carries `AgentStackProjectId`, `AgentStackSessionId`, and text,
+  and returns an `AgentStackTurnId` at the interface boundary.
+
+HTTP paths, auth, headers, request/response DTOs, raw JSON, NDJSON, streaming,
+and live calls are not present in the Port contract.
+
+## Files added
+
+Application Ports:
+
+- `backend/app/application/__init__.py`
+- `backend/app/application/ports/__init__.py`
+- `backend/app/application/ports/device_transport.py`
+- `backend/app/application/ports/agent_stack.py`
+- `backend/app/application/ports/quest_provider.py`
+- `backend/app/application/ports/verifier.py`
+- `backend/app/application/ports/world_repository.py`
+
+Tests:
+
+- `tests/application/ports/test_port_contracts.py`
+- `tests/application/ports/test_dependency_direction.py`
+- `tests/application/ports/test_agent_stack_id_isolation.py`
+
+The only modified tracked file is this implementation report.
+
+## Port contracts
+
+- `DeviceTransport` exposes only async `send_action(DeviceAction) -> None`.
+- `AgentStackPort` exposes only `list_projects`, `list_agents`,
+  `create_session`, and `start_turn`.
+- `QuestProviderPort` accepts Domain event history and returns a schema-valid
+  but still untrusted Domain Quest candidate.
+- `VerifierPort` accepts Quest plus DerivedEvidence and returns VerifyResult.
+- `WorldRepositoryPort` exposes only async `append_event(QuestEvent) -> None`;
+  it defines no storage or World model.
+
+`AgentStackProjectId`, `AgentStackAgentId`, `AgentStackSessionId`, and
+`AgentStackTurnId` are distinct nominal Python types implemented as frozen,
+slotted wrappers around exact strings. Static type checking can distinguish the
+four ID categories. Their constructors reject UUID objects, non-string values,
+string subclasses, empty strings, and whitespace-only strings. Domain strict
+UUID fields reject Agent Stack ID wrapper objects; a UUID-shaped plain string
+inside a wrapper remains an opaque integration value and is never converted to
+a Domain UUID.
+
+Python does not enforce Protocol annotations at runtime. A Protocol method call
+therefore does not automatically reject one Agent Stack ID wrapper category
+when another category is annotated. Cross-Agent-Stack-ID category isolation in
+Phase 1 is static type isolation, not runtime-strong isolation. Future real
+adapters should validate the expected Agent Stack ID wrapper class at their
+boundary if runtime enforcement is required.
+
+## Domain immutability proof
+
+The nine `backend/app/domain/**` SHA-256 values were captured before coding and
+compared after implementation:
+
+| File | Before and after SHA-256 |
+|---|---|
+| `__init__.py` | `801DED2715D42BB9F0B3091A50ABD840089BC92C023B5FD360B6A1094D5FA094` |
+| `action.py` | `C2F463628DBC633297CA63499DDBFB183852770E15D449D0423D3109E01802CD` |
+| `base.py` | `C2F6527BC077F815E7CB4F99FA548961F3767CB1C1CBE2699715E91980454FB6` |
+| `constants.py` | `68C22805B2E3E8634FF7D1CD28A4E3EC6C2FE6BA066D8C750D425E4D4226DA12` |
+| `enums.py` | `778EB026B54070D3A32C51002AA70DC2D7E3F54D2A3AE6296DBBD501070D7EF0` |
+| `event.py` | `40726083D95679A1C15D8FA794EFBFEB075B0BD945B513463D6972FC7F7589CF` |
+| `evidence.py` | `1169DF60F07520336D796404A34AD2ED6877C8D15418CBBAE9B8D5152C75C729` |
+| `quest.py` | `2423449559BA9D0CE26AF3C0C7998ACC6A674C7403D17CAF0E47096B978CD74D` |
+| `verify.py` | `D73FCF3C564C10A8BF21A6910798A9C02D56E81C834A973E0430EB4116ED729E` |
+
+Result: every hash matched, the Domain file count remained nine, and
+`git diff --name-only -- backend/app/domain/**` was empty.
+
+## Verification
+
+Focused Port tests:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests/application/ports
+```
+
+Result: `47 passed in 0.39s`.
+
+Explicit dependency-direction result: `4 passed in 0.06s`.
+
+Explicit Agent Stack ID-isolation result: `34 passed in 0.32s`.
+
+Complete suite:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Result: `170 passed in 1.07s`.
+
+Additional checks:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m compileall -q backend tests
+git diff --check
+```
+
+Results: `No broken requirements found.`; compileall passed; diff whitespace
+check passed.
+
+The dependency-direction tests prove Domain does not import Application and
+Ports import only standard-library modules, Domain contracts, and sibling Port
+exports. ID-isolation tests prove constructor rejection rules and that Domain
+strict UUID fields reject Agent Stack wrapper objects. Separation among the four
+Agent Stack ID categories is provided by nominal types for static type checking;
+runtime Protocol calls do not enforce annotated wrapper categories.
+
+A production-source scan found no frozen runtime/integration markers such as
+Serial/COM15, agent_link, ROROLEE, network clients, authorization, NDJSON,
+TiDB/ORM, FastAPI, firmware, vision, hardware, or simulator code. A separate
+credential-pattern scan found no credential-like assignments, bearer tokens,
+private keys, AWS access keys, or `sk-*` secrets.
+
+## Git diff snapshot
+
+Ordinary tracked-file diff stat at final validation:
+
+```text
+ IMPLEMENTATION_REPORT.md | 186 +++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 186 insertions(+)
+```
+
+The ten untracked TASK-003 source/test files contain 479 lines and 13,742
+bytes.
+
+New files are untracked and therefore are not included by ordinary
+`git diff --stat`; they are listed explicitly in this report.
+
+## AC-301 through AC-313 evidence
+
+- **AC-301:** all nine Domain hashes match before/after and Domain has no diff.
+- **AC-302:** exactly five approved Protocols exist; all public operations are
+  async and contain only ellipsis interface bodies.
+- **AC-303:** AST dependency tests enforce Application Ports → Domain and reject
+  Domain → Application imports.
+- **AC-304:** signature tests prove DeviceTransport exposes only
+  `send_action(DeviceAction) -> None`; no receive/input envelope exists.
+- **AC-305:** four frozen opaque Agent Stack ID wrappers are distinct nominal
+  Python types for static checking. Constructors reject UUID objects, non-string
+  values, string subclasses, empty strings, and whitespace-only strings; Domain
+  strict UUID fields reject wrapper objects. Runtime Protocol calls do not
+  enforce cross-category wrapper annotations, so future real adapters must add
+  boundary class validation if runtime enforcement is required.
+- **AC-306:** AgentStackPort follows the verified minimal OpenAPI shape;
+  `list_agents()` has only `self`, while Session and Turn carry Project context.
+- **AC-307:** QuestProviderPort returns the accepted Domain Quest union and its
+  documentation preserves the later Safety requirement.
+- **AC-308:** VerifierPort uses Quest + DerivedEvidence → VerifyResult and adds no
+  deterministic authority or verification implementation.
+- **AC-309:** WorldRepositoryPort exposes only event append semantics; no
+  WorldState, WorldDelta, CRUD, ORM, TiDB schema, or implementation exists.
+- **AC-310:** FastAPI source was unchanged and the existing only-route health
+  regression tests pass.
+- **AC-311:** focused tests pass (`47`) and full pytest passes (`170`).
+- **AC-312:** source, dependency, forbidden-scope, and secret scans pass; no
+  endpoint, credential, protocol, provider SDK, runtime configuration, adapter,
+  mock/fake, application service, FIND_GREEN flow, Quest Engine/FSM, Safety
+  implementation, persistence, firmware, simulator, hardware integration, or
+  new route was added, and no later task was started.
+- **AC-313:** this report records files, tests, Domain hashes, scans, diff status,
+  and the stop declaration.
+
+## Stop declaration
+
+TASK-003 Phase 1 received Owner acceptance after independent review with a
+CONDITIONAL PASS verdict (P0 code defects: 0; P1 code defects: 0). No commit was
+created by the implementation or this report-only cleanup. No adapter, mock/fake,
+application service, runtime integration, or later task was started; adapters
+and TASK-004 remain frozen pending separate approval. Work stops here for
+checkpoint handling.
