@@ -29,23 +29,23 @@ Every generated, imported, or edited Quest must pass both gates in this order be
 
 Failure at either gate means reject the Quest and use a safe fallback. No provider, prompt, demo mode, or administrator shortcut may bypass these gates.
 
-### DEC-004 — The competition target uses the official three-layer runtime architecture
+### DEC-004 — The competition target uses explicit official runtime profiles
 
-Wonder Quest's competition target runtime is:
+Wonder Quest's runtime profiles are:
 
-1. Layer 1 — ESP32-S3 + `agent_link`: exposes device capabilities and transports supported device input/output.
-2. Layer 2 — ROROLEE / Device Control App / compatible connector: bridges the device to the cloud runtime. ROROLEE is the official reference route, but the product must not be hard-coded to one App or connector implementation.
-3. Layer 3 — TiDB Agent Stack: the primary cloud Agent platform for Agents, Sessions, Turns, Skills, Tools, State, Memory, files, and artifacts.
+- A — official default: ESP32-S3 -> agent_link -> BLE -> ROROLEE App -> TiDB Agent Stack -> ROROLEE App -> BLE -> ESP32-S3. The competition briefing explicitly assigns ROROLEE App the responsibility to send messages to Agent Stack.
+- B — official advanced path: agent_link WiFi -> TiDB Agent interface -> self-built Agent (UNVERIFIED until real-device validation).
+- C — DEV/TEST only: Serial Bridge / Mock Connector -> Mock Agent Stack.
 
-Core domain rules remain behind explicit adapters. Development and automated testing may use Fake Device, Mock Bridge, and Mock Agent Stack implementations. A compatible connector is permitted only when it preserves the same boundary and does not invent undocumented official behavior.
+Layer 1 is ESP32-S3 + agent_link; Layer 2 is ROROLEE App in profile A, or another connector only after separate verification; Layer 3 is TiDB Agent Stack for Agents, Sessions, Turns, Skills, Tools, State, Memory, Trace, files, and artifacts. The agent_link -> BLE -> ROROLEE App connection is confirmed. Board A Camera image upload remains UNVERIFIED and must not be inferred.
 
-This decision replaces the V1.1 assumption that `ESP32 -> self-built HTTPS Backend` is the product's primary runtime chain. The existing FastAPI work is preserved but is reclassified as a development/backup connector, Custom Service, or Agent Tool boundary until a later verified decision assigns it a narrower role.
+Core domain rules remain behind explicit adapters. The existing FastAPI work is not a competition default chain; it is retained only as an optional Custom Service, Tool, or experiment path pending a later verified decision.
 
 ### DEC-005 — Use Adapter plus Mock while the official chain is untestable
 
 When the official device, ROROLEE/Device Control App, compatible connector, or Agent Stack deployment cannot be tested, development must continue through stable interfaces, adapters, fakes, mocks, fixtures, and contract tests. Untestable official behavior must not be invented and embedded as fact. Assumptions must be labeled and isolated behind adapters.
 
-The default development topology is `Fake Device -> Mock Bridge -> Mock or Real Agent Stack`. A Real Agent Stack path may be enabled only after its Console access, base URL, credentials, and contract have been verified. Mock behavior is a development substitute, not evidence that a live integration works.
+The default development topology is profile C: Serial Bridge / Mock Connector -> Mock Agent Stack. A real Agent Stack path is enabled only after the contract and access gates pass.
 
 ### DEC-006 — ESP32, bridge, and Agent implementations are replaceable
 

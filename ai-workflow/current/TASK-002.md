@@ -1,6 +1,6 @@
 # TASK-002 — Domain Contract
 
-- **状态**：READY FOR CODEX CLI（2026-08-27）
+- **状态**：TASK CARD ONLY — implementation not started; not accepted（2026-08-27）
 - **实现**：Codex CLI
 - **后续独立审查顺序**：DeepSeek → GLM-5.2 adversarial contract QA → 总指挥 ACCEPT / REWORK
 - **前置**：TASK-001 已 ACCEPT
@@ -11,8 +11,8 @@
 
 已完整核对以下基线：
 
-1. `Wonder_Quest_PRD_V1.1.docx`
-2. `Wonder_Quest_技术架构_V1.1.docx`
+1. `Wonder_Quest_PRD_V1.2.docx`
+2. `Wonder_Quest_技术架构_V1.3.docx`
 3. `DECISIONS.md`
 4. TASK-001 当前目录、代码、测试与 `IMPLEMENTATION_REPORT.md`
 

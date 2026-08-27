@@ -29,3 +29,7 @@ dist/
 # OS files
 Thumbs.db
 .DS_Store
+
+# External SDKs and local AI state
+external/
+.qwen/

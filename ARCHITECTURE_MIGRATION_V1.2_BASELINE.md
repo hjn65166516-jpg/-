@@ -1,4 +1,4 @@
-# Wonder Quest Architecture Migration V1.2 Baseline
+# Wonder Quest Architecture Migration V1.2 Baseline — V1.3 Runtime Profile Addendum
 
 > Checkpoint time: 2026-08-27 12:39:27 +08:00
 > Project path: `D:\黑客松`
@@ -8,6 +8,16 @@
 > `ARCHITECTURE_MIGRATION_CHECKPOINT.md` appeared in the project. It is preserved
 > byte-for-byte as the pre-migration filesystem snapshot. This file is the
 > non-destructive V1.2 outcome record and does not replace that snapshot.
+
+## Current Runtime Profiles
+
+- A 官方默认：ESP32-S3 -> agent_link -> BLE -> ROROLEE App -> TiDB Agent Stack -> ROROLEE App -> BLE -> ESP32-S3。
+- B 官方高级：agent_link WiFi -> TiDB Agent 接口 -> 自建 Agent，仍需真机验证。
+- C DEV/TEST：Serial Bridge / Mock Connector -> Mock Agent Stack。
+
+The agent_link -> BLE -> ROROLEE App connection is confirmed. Board A Camera image upload remains UNVERIFIED; do not infer its behavior. UAK stays on the phone/Connector/secure-host layer and never enters ESP32.
+
+`Wonder_Quest_技术架构_V1.1.docx` remains read-only and is obsolete/retired. The current technical architecture document is `Wonder_Quest_技术架构_V1.3.docx`.
 
 ## 1. Why this checkpoint exists
 
@@ -78,15 +88,17 @@ TASK-003 is redefined at the planning level as **Agent Stack Integration Boundar
 ### Replaced from V1.1
 
 - Product primary chain: `ESP32 -> self-built HTTPS Backend -> TiDB/AI`.
-- ROROLEE/agent_link as only a parallel or optional competition path.
+- ROROLEE/agent_link as merely a parallel or optional path; ROROLEE App is the official default bridge in profile A.
 - Directly designed custom backend endpoints treated as the primary device protocol.
 - Development sequencing that begins with ESP32-to-FastAPI networking before Agent Stack access is proven.
 
-### Target in V1.2
+### Target in V1.3 alignment
 
-- Competition runtime: `ESP32-S3 + agent_link -> ROROLEE / Device Control App / compatible connector -> TiDB Agent Stack`.
-- Development runtime: `Fake Device -> Mock Bridge -> Mock Agent Stack`, with a switch to Real Agent Stack after access and contract gates pass.
-- Existing FastAPI code: retained, but downgraded to a development/backup connector, Custom Service, or Agent Tool boundary pending later verified design.
+- Competition runtime profile A: ESP32-S3 + agent_link -> BLE -> ROROLEE App -> TiDB Agent Stack -> ROROLEE App -> BLE -> ESP32-S3.
+- Advanced profile B: agent_link WiFi -> TiDB Agent interface -> self-built Agent (UNVERIFIED).
+- DEV/TEST profile C: Serial Bridge / Mock Connector -> Mock Agent Stack.
+- Development runtime: profile C Serial Bridge / Mock Connector -> Mock Agent Stack; real paths require access and contract gates.
+- Existing FastAPI code: retained, but not a competition default chain; only an optional Custom Service / Tool / experiment path pending later verified design.
 - Real Agent Service calls: derived only from the official `agent-stack-developer` Skill's `references/openapi.yaml`.
 
 ## 6. Preserve, migrate, retire, verify
@@ -122,7 +134,8 @@ TASK-003 is redefined at the planning level as **Agent Stack Integration Boundar
 ### Still to verify
 
 - Competition-specific `agent_link` repository, branch/commit, and differences from the public repository.
-- ROROLEE/Device Control App availability, sign-in, supported device capabilities, and competition account requirements.
+- ROROLEE App sign-in, supported device capabilities, and competition account requirements.
+- Board A Camera image upload path and retention behavior.
 - Agent Stack Console access, deployment base URL, User API Key, project, agent, and operation-level permissions.
 - The exact installed `agent-stack-developer` Skill version and bundled `openapi.yaml` checksum.
 - Bridge choice for the competition demo: ROROLEE, official Device Control App, or approved compatible connector.

@@ -1,3 +1,8 @@
+# RETIRED / HISTORICAL SNAPSHOT
+
+> SUPERSEDED BY V1.3 BASELINE
+> NOT CURRENT INSTRUCTIONS
+
 # Wonder Quest Architecture Migration Checkpoint
 
 ## Checkpoint status
