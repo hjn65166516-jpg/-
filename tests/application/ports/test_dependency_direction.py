@@ -53,14 +53,8 @@ def test_ports_depend_only_on_stdlib_and_domain() -> None:
     assert violations == []
 
 
-def test_phase_one_application_tree_contains_ports_only() -> None:
-    python_files = {
-        path.relative_to(PROJECT_ROOT).as_posix()
-        for path in (PROJECT_ROOT / "backend" / "app" / "application").rglob("*.py")
-    }
-
-    assert python_files == {
-        "backend/app/application/__init__.py",
+def test_application_tree_matches_closed_task004_allowlist() -> None:
+    accepted_port_files = {
         "backend/app/application/ports/__init__.py",
         "backend/app/application/ports/agent_stack.py",
         "backend/app/application/ports/device_transport.py",
@@ -68,6 +62,25 @@ def test_phase_one_application_tree_contains_ports_only() -> None:
         "backend/app/application/ports/verifier.py",
         "backend/app/application/ports/world_repository.py",
     }
+    actual_port_files = {
+        path.relative_to(PROJECT_ROOT).as_posix()
+        for path in PORTS_ROOT.glob("*.py")
+    }
+
+    assert actual_port_files == accepted_port_files
+
+    approved_application_files = {
+        "backend/app/application/__init__.py",
+        *accepted_port_files,
+        "backend/app/application/use_cases/__init__.py",
+        "backend/app/application/use_cases/find_green.py",
+    }
+    actual_application_files = {
+        path.relative_to(PROJECT_ROOT).as_posix()
+        for path in (PROJECT_ROOT / "backend" / "app" / "application").rglob("*.py")
+    }
+
+    assert actual_application_files <= approved_application_files
 
 
 def test_ports_source_contains_no_frozen_integration_runtime() -> None:

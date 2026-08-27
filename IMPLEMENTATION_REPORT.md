@@ -462,3 +462,237 @@ created by the implementation or this report-only cleanup. No adapter, mock/fake
 application service, runtime integration, or later task was started; adapters
 and TASK-004 remain frozen pending separate approval. Work stops here for
 checkpoint handling.
+
+---
+
+# TASK-004 Implementation Report
+
+## Result
+
+TASK-004 implements the approved canonical FIND_GREEN application orchestration
+and is ready for independent review. The implementation started from TASK-003
+accepted commit `b94e4a393aaf127c83b0a5eab005bf090f539b88` and the Owner-approved
+`ai-workflow/current/TASK-004.md` governance state.
+
+The implementation is application orchestration only. It contains no adapter,
+infrastructure integration, verification algorithm, runtime wiring, or later
+task work.
+
+## Changed files
+
+Governance and reporting:
+
+- `ai-workflow/current/TASK-004.md`
+- `IMPLEMENTATION_REPORT.md`
+
+Production:
+
+- `backend/app/application/use_cases/__init__.py`
+- `backend/app/application/use_cases/find_green.py`
+
+TASK-004 tests:
+
+- `tests/application/use_cases/__init__.py`
+- `tests/application/use_cases/test_find_green.py`
+- `tests/application/use_cases/test_dependency_direction.py`
+
+Owner-approved narrow maintenance waiver:
+
+- `tests/application/ports/test_dependency_direction.py`
+
+No other tracked or untracked project file was changed by TASK-004. The existing
+untracked `比赛知识库/` directory was not touched.
+
+## Application design
+
+`FindGreenApplicationService` is stateless and exposes two explicit commands:
+
+- `present_quest(history)` obtains one Quest candidate, applies the
+  Owner-approved static `FIND_COLOR` plus exact lowercase `green` allowlist,
+  sends exactly one `SHOW_QUEST`, and returns the accepted Quest.
+- `verify_evidence(quest, evidence, session_id, player_id)` calls the Verifier
+  once and maps its result to the fixed application side effects.
+
+The service creates only Domain-required UUIDs and timezone-aware UTC event
+timestamps. It directly depends on the four accepted Ports and Domain contracts.
+It neither imports nor uses AgentStackPort or concrete infrastructure.
+
+The allowlist is intentionally local to this canonical slice. No generic Safety
+type, flag, metadata, Port, service, or reusable Safety authority was introduced.
+
+## Behavioral evidence
+
+### Happy path
+
+The recording-fake trace is asserted exactly as:
+
+```text
+provide_quest
+send:SHOW_QUEST
+verify
+append:VERIFY_SUCCESS
+append:WORLD_UPDATED
+send:SHOW_SUCCESS
+send:WORLD_REFRESH
+```
+
+The verification test deliberately supplies `observed_color="blue"` while the
+predetermined Verifier result is `SUCCESS`. The orchestration still follows the
+success result, proving it does not re-evaluate color detection.
+
+The resulting side effects contain:
+
+- one `VERIFY_SUCCESS`, using `VerifyResult.evidence`;
+- one later `WORLD_UPDATED` carrying exactly one `ADD_TREE`;
+- one `SHOW_SUCCESS` with exact text `你找到绿色啦！`;
+- one later `WORLD_REFRESH`.
+
+No `QUEST_STARTED`, `QUEST_COMPLETED`, or `SHOW_HINT` is emitted or imported.
+
+### UNCERTAIN and FAIL
+
+- `UNCERTAIN` produces exactly one `VERIFY_UNCERTAIN`, then returns. It produces
+  no success event, reward, World update, success/refresh action, or hint.
+- `FAIL` returns without any event or DeviceAction and invents no failure event.
+- A mismatched result Quest ID or non-`LOCAL_COLOR` method is rejected after the
+  single Verifier call and before all reward, World, and success side effects.
+
+### Exception-stop behavior
+
+Tests inject the original exception at each Port boundary and assert identity
+preservation, one attempted call, no automatic retry, and no later call:
+
+- QuestProvider failure prevents Quest presentation;
+- `SHOW_QUEST` failure is propagated without a second delivery attempt;
+- Verifier failure prevents every event and success DeviceAction;
+- first append failure prevents the World append and DeviceActions;
+- second append failure leaves the first `VERIFY_SUCCESS` recorded and prevents
+  DeviceActions, explicitly demonstrating the accepted non-atomic partial commit;
+- `SHOW_SUCCESS` failure prevents `WORLD_REFRESH`;
+- `WORLD_REFRESH` failure is propagated without retry.
+
+The implementation claims no transaction, compensation, rollback, retry safety,
+exactly-once semantics across calls, or cross-call idempotency. It proves only
+that one `verify_evidence` invocation can issue `ADD_TREE` at most once.
+
+## Immutable boundary evidence
+
+### Domain before and after SHA-256
+
+| File | SHA-256 before and after |
+|---|---|
+| `backend/app/domain/__init__.py` | `801DED2715D42BB9F0B3091A50ABD840089BC92C023B5FD360B6A1094D5FA094` |
+| `backend/app/domain/action.py` | `C2F463628DBC633297CA63499DDBFB183852770E15D449D0423D3109E01802CD` |
+| `backend/app/domain/base.py` | `C2F6527BC077F815E7CB4F99FA548961F3767CB1C1CBE2699715E91980454FB6` |
+| `backend/app/domain/constants.py` | `68C22805B2E3E8634FF7D1CD28A4E3EC6C2FE6BA066D8C750D425E4D4226DA12` |
+| `backend/app/domain/enums.py` | `778EB026B54070D3A32C51002AA70DC2D7E3F54D2A3AE6296DBBD501070D7EF0` |
+| `backend/app/domain/event.py` | `40726083D95679A1C15D8FA794EFBFEB075B0BD945B513463D6972FC7F7589CF` |
+| `backend/app/domain/evidence.py` | `1169DF60F07520336D796404A34AD2ED6877C8D15418CBBAE9B8D5152C75C729` |
+| `backend/app/domain/quest.py` | `2423449559BA9D0CE26AF3C0C7998ACC6A674C7403D17CAF0E47096B978CD74D` |
+| `backend/app/domain/verify.py` | `D73FCF3C564C10A8BF21A6910798A9C02D56E81C834A973E0430EB4116ED729E` |
+
+### Application Ports before and after SHA-256
+
+| File | SHA-256 before and after |
+|---|---|
+| `backend/app/application/ports/__init__.py` | `3DB657750BCB9E0C2442BFA69AA4A0D06B000BEED490159B4B0BB569199AC6B2` |
+| `backend/app/application/ports/agent_stack.py` | `86A72BCE697844066B965B9780B7F1651944736F7CF362779FF14A8AF55498C1` |
+| `backend/app/application/ports/device_transport.py` | `FAB41832517AC1491E077A9CDEA00981DE19DFFDD02710433612E0A49B58AEA7` |
+| `backend/app/application/ports/quest_provider.py` | `3C6F9600D0629053EEA6EF4A8057CC8F7DD10FBAB0E02D84A182B3E09545DA59` |
+| `backend/app/application/ports/verifier.py` | `64A3616E2C536F720626BC2AD025689C9B0B7F48989E226CE2DA908036B87590` |
+| `backend/app/application/ports/world_repository.py` | `CE19C1E003227D84E3A7F56F7E0EB693FE3F51CBF0E2DCD2DE21851023357E40` |
+
+Every before/after value is identical. `git diff --name-only` for both immutable
+trees is empty.
+
+## Validation
+
+Focused TASK-004 tests:
+
+```text
+21 passed in 0.53s
+```
+
+Maintained TASK-003 dependency-direction test:
+
+```text
+4 passed in 0.05s
+```
+
+Full pytest:
+
+```text
+191 passed in 1.23s
+```
+
+Combined dependency-direction audit:
+
+```text
+9 passed in 0.09s
+```
+
+Additional results:
+
+- `pip check`: `No broken requirements found.`
+- `compileall -q backend tests`: passed.
+- `git diff --check`: passed; the Windows checkout emitted only an LF-to-CRLF
+  informational warning for the maintained tracked test.
+- task-file credential pattern scan: passed.
+- production forbidden-scope/runtime scan: passed.
+- Domain and Port before/after hash comparison: passed.
+
+## Git snapshot
+
+Final tracked-file `git diff --stat`:
+
+```text
+ IMPLEMENTATION_REPORT.md                           | 234 +++++++++++++++++++++
+ .../application/ports/test_dependency_direction.py |  29 ++-
+ 2 files changed, 255 insertions(+), 8 deletions(-)
+```
+
+Git does not include untracked files in ordinary diff statistics. The TASK-004
+untracked files are listed explicitly:
+
+- `ai-workflow/current/TASK-004.md`
+- `backend/app/application/use_cases/__init__.py`
+- `backend/app/application/use_cases/find_green.py`
+- `tests/application/use_cases/__init__.py`
+- `tests/application/use_cases/test_dependency_direction.py`
+- `tests/application/use_cases/test_find_green.py`
+
+The separately existing untracked `比赛知识库/**` files remain outside TASK-004
+and were not modified.
+
+## AC-401 through AC-423 evidence
+
+- **AC-401:** all nine tracked Domain source hashes are unchanged and Domain has no diff.
+- **AC-402:** all six tracked Port source hashes are unchanged and Ports have no diff.
+- **AC-403:** AST tests prove Use Cases depend only on standard library, Domain, and accepted Ports; reverse imports are absent.
+- **AC-404:** tests reject red, case-mismatched `Green`, and FIND_OBJECT candidates before any DeviceAction.
+- **AC-405:** production code contains only the local canonical allowlist and adds no generic Safety construct.
+- **AC-406:** tests assert one provider call and one `SHOW_QUEST` using Quest presentation text.
+- **AC-407:** the blue-evidence/success-result test proves one Verifier call and no application color re-evaluation.
+- **AC-408:** the trace and event assertions prove exactly one `VERIFY_SUCCESS` precedes World update.
+- **AC-409:** exactly one later `WORLD_UPDATED` contains exactly one `ADD_TREE`.
+- **AC-410:** exact success text is sent once, followed once by `WORLD_REFRESH`, after both appends.
+- **AC-411:** Quest-ID mismatch and CLOUD_VISION method tests stop before reward, World, or success action side effects.
+- **AC-412:** UNCERTAIN appends only one `VERIFY_UNCERTAIN` and emits none of the forbidden branch outputs.
+- **AC-413:** FAIL returns without events or actions and no failure event was invented.
+- **AC-414:** the single-invocation happy path contains one `ADD_TREE`; documentation explicitly rejects a cross-call idempotency claim.
+- **AC-415:** the recording trace asserts the exact approved happy-path order.
+- **AC-416:** seven failure-boundary tests prove original-exception propagation, no retry, and no continuation; the second-append case proves non-atomic partial commit.
+- **AC-417:** production source contains neither lifecycle event and behavior tests emit neither.
+- **AC-418:** production AST has no AgentStackPort or agent-stack module dependency.
+- **AC-419:** test doubles are in tests only; source/import scans find no concrete infrastructure or real I/O dependency.
+- **AC-420:** credential and runtime scans find no raw media, secret, endpoint, credential, device identifier, or emulated wire protocol.
+- **AC-421:** no route, DI framework, adapter, verifier algorithm, HSV/OpenCV, cloud integration, persistence, firmware, simulator, or later-task implementation was added.
+- **AC-422:** focused/full pytest, dependency audit, pip check, compileall, diff check, secret scan, forbidden-scope scan, and boundary checks pass.
+- **AC-423:** this report records files, validation evidence, hashes, ordering, partial-commit limitations, lack of retry/cross-call idempotency, and the stop declaration.
+
+## Stop declaration
+
+TASK-004 implementation and validation are complete but not independently
+accepted. No commit was created. No adapter, infrastructure integration,
+hardware/runtime work, FastAPI business route, or TASK-005 work was started.
+Work stops here for independent review.
