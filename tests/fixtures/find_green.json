@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "quest_id": "3f6111d8-16b1-4c39-b7c3-e9219fe9a6b4",
+  "quest_type": "FIND_COLOR",
+  "target": {
+    "color": "green"
+  },
+  "evidence": {
+    "modality": "IMAGE"
+  },
+  "verification": {
+    "primary": "LOCAL_COLOR",
+    "fallback": "CLOUD_VISION"
+  },
+  "interaction": "SOLO",
+  "environment": "home",
+  "difficulty": 1,
+  "presentation": {
+    "text": "找到一个绿色的东西"
+  },
+  "reward": {
+    "world_event": "ADD_TREE"
+  }
+}
