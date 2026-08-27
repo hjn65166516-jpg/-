@@ -110,11 +110,57 @@ The following remain frozen and require separate Owner approval: adapters, mocks
 
 **Rejected alternative:** fully lifting the migration freeze before Console/Hello World evidence, because that would permit unverified Agent Stack, connector, or hardware assumptions to enter the codebase.
 
+### DEC-013 — Limited runtime integration waiver for TASK-005
+
+**Owner-approved date:** 2026-08-28
+
+**Baselines:** Architecture commit `97c482a` / tag `wonder-quest-v1.3-architecture`; TASK-002 Domain commit `b7ab567` / tag `wonder-quest-task-002-accepted`; TASK-003 Ports commit `b94e4a3` / tag `wonder-quest-task-003-accepted`; TASK-004 orchestration commit `9d02353`; accepted Camera commit `77dbb87` / tag `wonder-quest-hw-camera-accepted`.
+
+The Architecture Migration freeze is not generally lifted. A narrow runtime waiver is granted only for `TASK-005 — agent_link / ROROLEE Minimal Integration Boundary`, and implementation still requires separate final Owner approval after the TASK-005 task card and this decision are reviewed.
+
+The only approved runtime path is:
+
+```text
+ESP32-S3
+→ agent_link
+→ BLE
+→ ROROLEE App
+→ BLE
+→ agent_link
+→ ESP32-S3
+```
+
+TASK-005 may create one separate minimal ESP-IDF firmware project, vendor the audited `agent_link` component byte-for-byte into that project, build and flash it, observe BLE lifecycle state, and attempt exactly one source-framed semantic proof:
+
+```text
+DEVICE_HELLO
+→ APP_PING
+→ DEVICE_PONG
+```
+
+`DEVICE_HELLO` and `DEVICE_PONG` use `AGENT_EVT_CUSTOM`. `APP_PING` may use only the source-defined Generic I/O OUT/actuator path. These are TASK-005 test payloads, not Domain contracts. No new wire command ID, BLE service, characteristic, or private framing may be created.
+
+The ignored/untracked `external/Agent_link` directory must not remain an implicit build dependency. The audited component may be copied to `firmware/task005_agent_link_rorolee_min/components/agent_link/` only if every copied byte matches the recorded source manifest. The SDK source must not be edited, and `external/Agent_link` must remain untouched. Source provenance, license, source snapshot hash, and copied-file manifest/hash must be recorded. Any mismatch is a mandatory stop.
+
+Capability declarations must remain semantically honest. TASK-005 must not advertise a physical sensor, actuator, screen, camera, microphone, speaker, or other capability merely to unlock ROROLEE UI behavior. A test-only Generic I/O endpoint does not authorize setting a false hardware capability bit. If `caps=0` is rejected, or the App requires an undocumented or false capability declaration, stop with `BLOCKED_BY_ROROLEE_RUNTIME`.
+
+ROROLEE is the acceptance endpoint. Before `APP_PING` / `DEVICE_PONG`, runtime evidence must prove that the official ROROLEE App is available, exposes a discovery/binding path, detects and connects the device, subscribes to `0xFFC4`, receives the manifest, exposes a supported Generic I/O OUT control path, and can observe `AGENT_EVT_CUSTOM` or another source-defined output path. If this requires unavailable account permission, QR code, product registration, cloud configuration, Agent Stack, or an undocumented credential, stop with `BLOCKED_BY_ROROLEE_RUNTIME`. A custom phone app, nRF Connect acceptance substitution, Agent Stack bypass, or invented private command is prohibited.
+
+`AGENT_STATE_READY` alone is not evidence of encryption, capability handshake, notification readiness, or successful App control. Evidence must separately record BLE GAP connection, SDK state, `0xFFC4` subscription, manifest delivery, and actual message observation. Payloads must be short UTF-8 strings, the negotiated ATT MTU must be recorded, fragmentation must not be assumed, sends are one-shot, automatic write retries are prohibited, and ambiguous send results are not success.
+
+TASK-005 must not initialize LCD, Camera, Audio, SD, or GPIO feature logic and must not modify accepted bring-up projects, configurations, commits, or tags. Backend Domain, Application Ports, TASK-004 application behavior, and backend runtime remain immutable.
+
+The following remain frozen: Agent Stack and its adapters, HTTP/auth/NDJSON, TiDB, FIND_GREEN integration, Camera upload, Cloud Vision, MOSS, production Safety, composite hardware firmware, backend Domain/Application changes, and TASK-006 or later work.
+
+**Reason:** obtain the smallest real ROROLEE/agent_link evidence without allowing unverified App, cloud, protocol, or hardware assumptions to spread into the application architecture.
+
+**Stop line:** after the TASK-005 governance files are updated, do not implement, build, or flash until final Owner implementation approval. During implementation, stop immediately at any source mismatch, dishonest capability requirement, or ROROLEE runtime gate failure.
+
 ## Current migration freeze
 
-The project remains in an Architecture Migration / Baseline Alignment freeze. Until the resume gates in `ARCHITECTURE_MIGRATION_CHECKPOINT.md` pass, allowed changes are limited to baseline documentation, read-only inspection, environment validation, official Skill installation/verification, non-mutating Hello World diagnostics explicitly authorized by the owner, and the narrow TASK-003 Phase 1 exception defined by DEC-012.
+The project remains in an Architecture Migration / Baseline Alignment freeze. Until the resume gates in `ARCHITECTURE_MIGRATION_CHECKPOINT.md` pass, allowed changes are limited to baseline documentation, read-only inspection, environment validation, official Skill installation/verification, non-mutating Hello World diagnostics explicitly authorized by the owner, the narrow TASK-003 Phase 1 exception defined by DEC-012, and the narrow TASK-005 runtime exception defined by DEC-013 after its separate final implementation approval.
 
-Do not start or continue any TASK-003 work beyond DEC-012, feature development, real Agent Stack integration, ROROLEE integration, ESP32 integration, hardware drivers, or new business APIs during this freeze. Existing TASK-001 and accepted TASK-002 artifacts must be preserved without cleanup or reinterpretation.
+Do not start or continue any TASK-003 work beyond DEC-012, any TASK-005 work beyond DEC-013, other feature development, real Agent Stack integration, broader ROROLEE/ESP32 integration, hardware drivers, or new business APIs during this freeze. Existing accepted software and hardware artifacts must be preserved without cleanup or reinterpretation.
 
 ## Conflict handling
 
