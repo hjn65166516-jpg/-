@@ -696,3 +696,202 @@ TASK-004 implementation and validation are complete but not independently
 accepted. No commit was created. No adapter, infrastructure integration,
 hardware/runtime work, FastAPI business route, or TASK-005 work was started.
 Work stops here for independent review.
+
+# TASK-005 Implementation and Runtime Report
+
+## Final engineering conclusion
+
+**TASK-005: FAIL — AGENT_LINK_NOTIFY_READINESS_CONTRACT_GAP**
+
+**ROROLEE Transport Feasibility Gate: PASS_WITH_CONTRACT_GAP**
+
+AC-517 and AC-520 remain failed. They are not waived, reinterpreted, or
+converted into passing criteria. This result is also not an agent_link transport
+failure: the verified `DEVICE_PONG` path proves that device-to-App events work
+over `AGENT_EVT_CUSTOM` / 0xFFC4 after the App has subscribed.
+
+No SDK patch or Phase 1B firmware change was made. TASK-006 was not started.
+
+## Governance and implementation scope
+
+- Governance baseline: commit `6edcd5b`, tag
+  `wonder-quest-task-005-approved`, branch `feat/fullstack-skeleton`.
+- The audited agent_link component contains 17 files. Its aggregate manifest
+  SHA-256 is
+  `8bb11e14ea505397988dd8e73564078d9e5ae347d47e36872cbdbb4f4946e575`.
+- The 17-file component was copied byte-for-byte from the audited source into
+  `firmware/task005_agent_link_rorolee_min/components/agent_link/`.
+- `external/Agent_link` and the vendored SDK source were not modified.
+- The standalone firmware initializes no LCD, Camera, Audio, SD, or GPIO feature
+  logic and contains no Agent Stack, backend, or TASK-006 integration.
+- The firmware retains the approved `caps=0`, device name, Generic I/O manifest,
+  `APP_PING` endpoint, SDK framing, one-shot behavior, and non-blocking
+  `DEVICE_PONG` worker.
+
+The implementation-owned files are:
+
+- `firmware/task005_agent_link_rorolee_min/CMakeLists.txt`
+- `firmware/task005_agent_link_rorolee_min/sdkconfig.defaults`
+- `firmware/task005_agent_link_rorolee_min/main/CMakeLists.txt`
+- `firmware/task005_agent_link_rorolee_min/main/app_main.cpp`
+- `firmware/task005_agent_link_rorolee_min/README.md`
+- `firmware/task005_agent_link_rorolee_min/THIRD_PARTY_SOURCE.md`
+- `firmware/task005_agent_link_rorolee_min/LICENSE.agent_link`
+
+The local ESP-IDF configuration file `sdkconfig` was generated during the build.
+Build outputs remain excluded from the repository.
+
+## Build and flash evidence
+
+- ESP-IDF version: `v5.5.4`.
+- Clean build: passed.
+- Application image size: `0x101450` bytes.
+- Smallest application partition: `0x177000` bytes.
+- Remaining application partition space: `0x75bb0` bytes (31%).
+- The active Espressif USB-Serial/JTAG port was discovered dynamically as
+  `COM15`; the port is not hardcoded in firmware, Domain, or Application code.
+- Target identity was confirmed as ESP32-S3 before flashing.
+- Flash completed successfully and esptool verified the written hashes.
+- Runtime recorded `agent_link_init: ESP_OK`, Generic I/O registration
+  `ESP_OK`, `agent_link_start: ESP_OK`, Service C registration, and BLE
+  advertising as `WonderQuest-T005`.
+
+## Runtime feasibility evidence
+
+The following statements are **RUNTIME VERIFIED** using the official ROROLEE
+App and the existing serial capture:
+
+- official ROROLEE discovered and bound `WonderQuest-T005`;
+- BLE connection succeeded;
+- ROROLEE accepted `caps=0`;
+- ROROLEE parsed manifest `proto=1`, `rev=1`, with one Generic I/O OUT endpoint:
+  `id=ping`, `name=APP_PING`, `kind=test.ping`, `audience=user`;
+- ROROLEE transmitted `APP_PING` once through SDK command `0x33` and observed
+  device ACK `status=0`, `error=0`;
+- the ESP32 Generic I/O callback received the exact endpoint and payload once;
+- the callback queued `DEVICE_PONG` work once and did not send inline;
+- the worker sent `DEVICE_PONG` once through `AGENT_EVT_CUSTOM`;
+- ROROLEE received the 0xFFC4 frame
+  `01 03 64 00 0b 00 44 45 56 49 43 45 5f 50 4f 4e 47`, whose payload is
+  `DEVICE_PONG`;
+- negotiated ATT MTU was 256;
+- the connection remained stable for approximately 356 seconds after the
+  APP_PING/DEVICE_PONG exchange;
+- no crash, Guru Meditation, panic, abort, WDT, heap corruption, or unexpected
+  reset appeared;
+- a normal ROROLEE disconnect produced BLE disconnect, SDK state
+  `DISCONNECTED(0)`, and automatic advertising resume.
+
+Relevant serial chronology, in device-log milliseconds:
+
+| Evidence | Timestamp |
+|---|---:|
+| Initial advertising | 547 ms |
+| BLE connected / SDK `READY` | 105927 ms |
+| `DEVICE_HELLO` one-shot send returned `ESP_OK` | 108937 ms |
+| Peer subscribed to 0xFFC4 | 111467 ms |
+| Manifest sent | 111467 ms |
+| Exact `APP_PING` callback and queued `DEVICE_PONG` | 274427 ms |
+| `DEVICE_PONG` one-shot send returned `ESP_OK` | 274427 ms |
+| `DEVICE_PONG` worker finished | 274437 ms |
+| Five-minute post-round-trip threshold exceeded | 630417 ms |
+| BLE disconnect / SDK `DISCONNECTED` | 775137 ms |
+| Advertising resumed | 775147 ms |
+
+`DEVICE_HELLO` therefore preceded the valid 0xFFC4 subscription and manifest
+path by approximately 2530 ms. Its local `ESP_OK` send result is not delivery
+evidence, and no ROROLEE receive evidence exists for that message.
+
+## Notify-readiness contract gap
+
+Source inspection establishes the following sequence inside agent_link:
+
+```text
+FFC4 CCCD subscription
+-> transport `s_on_ready`
+-> core `OnLinkReady()`
+-> `SendManifest(false)`
+-> private `s_manifest_sent = true` after successful sends
+```
+
+The SDK does not expose an application-safe notify-ready listener,
+manifest-sent callback, or readiness getter. `AGENT_STATE_READY` is set at BLE
+connection and is therefore insufficient. ATT MTU also proves only connection,
+not event-channel subscription or manifest completion.
+
+Although `agent_transport_ble_set_ready()` is declared in a transport header,
+it is a single-slot setter already used by the core. An application call would
+replace the core callback and prevent the normal manifest path; registering
+before initialization would simply be overwritten by the core. The private
+`s_manifest_sent` state has no public accessor.
+
+Consequently an application cannot deterministically schedule an unsolicited
+`DEVICE_HELLO` immediately after the real notify-ready boundary without at
+least one prohibited or unsound technique:
+
+- modifying the SDK;
+- replacing its internal readiness callback;
+- parsing SDK logs;
+- using a fixed delay;
+- sending probe events or retrying until one appears to work.
+
+Phase 1B therefore stopped with `CONTRACT_GAP` before modifying, rebuilding,
+flashing, reconnecting, or sending another semantic message.
+
+## AC-501 through AC-527 final evidence
+
+| AC | Final status | Evidence |
+|---|---|---|
+| AC-501 | VERIFIED | DEC-013 and the approved task card constrained the implementation. |
+| AC-502 | SOURCE VERIFIED | The audited ESP32-S3 BASIC path was used; the unrelated full example was not used. |
+| AC-503 | SOURCE VERIFIED | The 17-file snapshot, license provenance, paths, and hashes were recorded. |
+| AC-504 | VERIFIED | All 17 vendored paths and hashes match the audited aggregate manifest. |
+| AC-505 | VERIFIED | Neither source nor vendored agent_link SDK files were edited. |
+| AC-506 | VERIFIED | The firmware is an independent minimal ESP32-S3 project with no prohibited peripheral feature initialization. |
+| AC-507 | VERIFIED | Accepted LCD and Camera bring-up projects and checkpoints remain unchanged. |
+| AC-508 | VERIFIED | Domain, Application Ports, TASK-004 behavior, FastAPI, and backend runtime remain unchanged. |
+| AC-509 | VERIFIED | Clean ESP-IDF 5.5.4 build passed. |
+| AC-510 | RUNTIME VERIFIED | Runtime-discovered USB-Serial/JTAG port flashed successfully; no COM port was hardcoded. |
+| AC-511 | RUNTIME VERIFIED | Firmware booted, initialized/started agent_link, and advertised without abort. |
+| AC-512 | RUNTIME VERIFIED | Official ROROLEE discovery and binding were available. |
+| AC-513 | RUNTIME VERIFIED | Official ROROLEE detected and connected the device. |
+| AC-514 | RUNTIME VERIFIED | GAP connection, SDK state, FFC4 subscription, and manifest send were separately observed. |
+| AC-515 | RUNTIME VERIFIED | ROROLEE accepted the honest `caps=0` declaration and test-only endpoint. |
+| AC-516 | RUNTIME VERIFIED | Official ROROLEE exposed Generic I/O OUT and received an `AGENT_EVT_CUSTOM` event. |
+| AC-517 | **FAIL** | `DEVICE_HELLO` was sent 2530 ms before subscription/manifest and was not observed by ROROLEE. |
+| AC-518 | RUNTIME VERIFIED | One `APP_PING` was issued via the SDK-defined Generic I/O OUT path and observed once by the ESP32 callback. |
+| AC-519 | RUNTIME VERIFIED | The callback validated the exact input, queued once, and returned without sending the response inline. |
+| AC-520 | **FAIL** | `DEVICE_PONG` was received, but the required complete ordered `DEVICE_HELLO -> APP_PING -> DEVICE_PONG` proof was not established. |
+| AC-521 | VERIFIED | No private command, GATT extension, custom phone app, or Agent Stack bypass was introduced. |
+| AC-522 | RUNTIME VERIFIED | ATT MTU 256 and send results were recorded; payloads were short and no application retry occurred. |
+| AC-523 | RUNTIME VERIFIED | The verified APP_PING/DEVICE_PONG exchange was followed by more than five stable minutes without faults. |
+| AC-524 | RUNTIME VERIFIED | Normal disconnect led to `DISCONNECTED` and automatic advertising resume. |
+| AC-525 | VERIFIED | No forbidden Agent Stack, backend, media, composite-firmware, or TASK-006 dependency was introduced. |
+| AC-526 | VERIFIED | This report preserves the distinction between runtime evidence, source evidence, contract gap, and strict failure. |
+| AC-527 | VERIFIED | Work stopped without commit and without starting TASK-006. |
+
+## Proposed next-step decision
+
+Recommended Owner decision:
+
+1. Close TASK-005 with the immutable result
+   `FAIL — AGENT_LINK_NOTIFY_READINESS_CONTRACT_GAP`.
+2. Record the independent deployment finding
+   `ROROLEE Transport Feasibility Gate: PASS_WITH_CONTRACT_GAP` so the proven
+   App/BLE/agent_link path is not incorrectly treated as unusable.
+3. If unsolicited device-to-App messages at initial channel readiness are a
+   product requirement, open a separate SDK-contract escalation before any
+   implementation task. Request one source-supported, reconnect-aware API that
+   is invoked only after FFC4 subscription and successful manifest transmission,
+   and that does not replace the core callback. A read-only readiness getter
+   with equivalent semantics is an acceptable alternative.
+4. Do not locally patch or wrap the current vendored SDK. If an official SDK
+   revision supplies the contract, audit and vendor it as a new immutable
+   snapshot under separate approval, then rerun only the failed ordered-message
+   acceptance proof in a clean session.
+5. Until such a contract exists, do not design authoritative application
+   behavior that depends on an unsolicited event being emitted at the hidden
+   notify-ready boundary. The already-verified App-initiated command/response
+   path remains technically feasible but does not satisfy AC-517 or AC-520.
+
+No decision above authorizes TASK-006 or any SDK change.
