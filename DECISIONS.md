@@ -77,11 +77,44 @@ For each operation, verify the exact method, path, operation-level security, hea
 
 Secrets such as Agent Stack API keys must stay in environment variables or a secret manager and must not enter firmware, source files, logs, fixtures, screenshots, or chat transcripts.
 
+### DEC-012 — Limited freeze waiver for TASK-003 Phase 1
+
+**Owner-approved date:** 2026-08-27
+
+**Baselines:** Architecture commit `97c482a` / tag `wonder-quest-v1.3-architecture`; TASK-002 commit `b7ab567` / tag `wonder-quest-task-002-accepted`.
+
+The Architecture Migration freeze is not generally lifted. A limited waiver is approved only for `TASK-003 Phase 1 — Application Ports Only`.
+
+The approved scope is limited to:
+
+- `DeviceTransport` Protocol, with only `send_action(action: DeviceAction) -> None`;
+- `AgentStackPort` Protocol;
+- `QuestProviderPort` Protocol;
+- `VerifierPort` Protocol;
+- `WorldRepositoryPort` Protocol, limited to event-persistence semantics;
+- opaque integration-layer string wrappers named `AgentStackProjectId`, `AgentStackAgentId`, `AgentStackSessionId`, and `AgentStackTurnId`;
+- port contract tests, dependency-direction tests, and ID-isolation tests;
+- the TASK-003 task card and an implementation report written only after implementation and tests complete.
+
+TASK-002 Domain Contract is immutable during this phase. Nothing under `backend/app/domain/**` may be modified. Application Ports may depend on Domain contracts, but Domain must not import Application Ports. Agent Stack IDs must remain integration types and must never be converted to or represented as Domain UUIDs.
+
+The following remain frozen and require separate Owner approval: adapters, mocks/fakes, application services, FIND_GREEN application flow, Quest Engine/FSM, Safety implementation, Serial, COM15, BLE, agent_link, ROROLEE, real Agent Service API HTTP clients, authentication, headers, NDJSON parsing, live calls, TiDB implementation, firmware, simulator behavior, and new FastAPI routes. DeviceTransport must not invent an upstream device-input envelope. WorldRepositoryPort must not invent WorldState, WorldDelta, or a TiDB schema.
+
+`AgentStackPort` must be derived from the `agent-stack-developer` Skill's bundled `references/openapi.yaml`, but Phase 1 may define interfaces and integration types only. The Agent Stack Console / BASE_URL / credential / official Projects → Agents → Session → Turn → NDJSON Hello World Gate still blocks every real Agent Stack adapter or runtime integration. No live-service compatibility may be claimed before that Gate succeeds.
+
+**Reason:** preserve forward progress on stable dependency boundaries without turning unverified runtime behavior into production code.
+
+**Impact:** TASK-003 Phase 1 may begin after its task card is approved, while all implementation beyond Ports remains blocked.
+
+**Risks:** premature interfaces may need revision after live OpenAPI/Console validation; ID-name overlap with Domain UUID fields can cause accidental mixing. These risks are contained by opaque integration types, dependency tests, and the prohibition on adapters.
+
+**Rejected alternative:** fully lifting the migration freeze before Console/Hello World evidence, because that would permit unverified Agent Stack, connector, or hardware assumptions to enter the codebase.
+
 ## Current migration freeze
 
-The project is in an Architecture Migration / Baseline Alignment freeze. Until the resume gates in `ARCHITECTURE_MIGRATION_CHECKPOINT.md` pass, allowed changes are limited to baseline documentation, read-only inspection, environment validation, official Skill installation/verification, and non-mutating Hello World diagnostics explicitly authorized by the owner.
+The project remains in an Architecture Migration / Baseline Alignment freeze. Until the resume gates in `ARCHITECTURE_MIGRATION_CHECKPOINT.md` pass, allowed changes are limited to baseline documentation, read-only inspection, environment validation, official Skill installation/verification, non-mutating Hello World diagnostics explicitly authorized by the owner, and the narrow TASK-003 Phase 1 exception defined by DEC-012.
 
-Do not start or continue TASK-003, feature development, real Agent Stack integration, ROROLEE integration, ESP32 integration, hardware drivers, or new business APIs during this freeze. Existing TASK-001 and partial/in-progress TASK-002 artifacts must be preserved without cleanup or reinterpretation.
+Do not start or continue any TASK-003 work beyond DEC-012, feature development, real Agent Stack integration, ROROLEE integration, ESP32 integration, hardware drivers, or new business APIs during this freeze. Existing TASK-001 and accepted TASK-002 artifacts must be preserved without cleanup or reinterpretation.
 
 ## Conflict handling
 

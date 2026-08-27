@@ -8,12 +8,14 @@
 
 The agent_link -> BLE -> ROROLEE App connection is confirmed. Board A Camera image upload remains UNVERIFIED and requires real-device validation. UAK belongs on the phone/Connector/secure-host layer and never enters ESP32. The LLM does not own the authoritative state machine, rewards, safety, or world updates. FIND_GREEN remains the first Vertical Slice, and raw children's video is not persistently stored.
 
-Current Source of Truth: `DECISIONS.md`, `Wonder_Quest_技术架构_V1.3.docx`, and the V1.3-aligned sections of this README. Historical migration records are not current instructions.
+Current Source of Truth: `DECISIONS.md`, `Wonder_Quest_技术架构_V1.3.docx`, and the V1.3-aligned sections of this README. Historical migration records are not current instructions. DEC-012 grants a narrow freeze waiver for TASK-003 Phase 1 Application Ports only; it does not authorize adapters or runtime integration.
 
 `Wonder_Quest_技术架构_V1.1.docx` is retained read-only as obsolete/retired history.
 
 
-This repository contains the TASK-001 PC-first bootstrap. TASK-002 currently has a task card only; implementation has not started and has not been accepted. The FastAPI application still exposes only one dependency-free health endpoint.
+This repository contains the accepted TASK-001 PC-first bootstrap and the accepted TASK-002 Domain Contract baseline (`b7ab567`, tag `wonder-quest-task-002-accepted`). TASK-002 is immutable during TASK-003 Phase 1. A TASK-003 Ports-only task card exists for Owner review, but implementation requires a separate approval. The FastAPI application still exposes only one dependency-free health endpoint.
+
+TASK-003 Phase 1 may define only `DeviceTransport`, `AgentStackPort`, `QuestProviderPort`, `VerifierPort`, `WorldRepositoryPort`, Agent Stack integration ID wrappers, and their contract/boundary tests. The general migration freeze remains active. Agent Stack Console and the official Projects → Agents → Session → Turn → NDJSON Hello World Gate still block all real Agent Stack adapters and live integration.
 
 ## Requirements
 
