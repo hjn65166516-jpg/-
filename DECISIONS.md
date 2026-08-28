@@ -1,7 +1,7 @@
 # Wonder Quest — Locked Project Decisions
 
 > Status: ACTIVE / LOCKED
-> Last updated: 2026-08-27
+> Last updated: 2026-08-28
 > Applies to: Codex, Codex CLI, DeepSeek, GLM-5.2, and all future contributors
 
 ## How to use this file
@@ -155,6 +155,26 @@ The following remain frozen: Agent Stack and its adapters, HTTP/auth/NDJSON, TiD
 **Reason:** obtain the smallest real ROROLEE/agent_link evidence without allowing unverified App, cloud, protocol, or hardware assumptions to spread into the application architecture.
 
 **Stop line:** after the TASK-005 governance files are updated, do not implement, build, or flash until final Owner implementation approval. During implementation, stop immediately at any source mismatch, dishonest capability requirement, or ROROLEE runtime gate failure.
+
+### DEC-014 — Pin the latest agent_link upstream candidate without rewriting TASK-005 proof
+
+**Owner-approved date:** 2026-08-28
+
+**Upstream candidate baseline:** official repository `DeotalandDev/Agent_link`, default branch `main`, commit `f4908e58d02ea1a1137a905a1d34ea05d6620d66` (`feat:prompt text to app`), parent `3c93ecfcdc473c952a0e85d9797c2663e9ba7d87`. The remote `origin/main` ref was read-only verified at this commit on 2026-08-28. Because `idf_component.yml` still declares `0.1.0`, all future evaluation must identify this candidate by full commit SHA, not by component version alone.
+
+`f4908e58d02ea1a1137a905a1d34ea05d6620d66` is the new **upstream candidate baseline** for subsequent source review and a separately approved dynamic-prompt round-trip Gate. Candidate status does not mean accepted project baseline, vendored-source migration, build/runtime acceptance, ROROLEE App verification, or hardware execution authorization. No implementation, build, flash, App control, Agent call, Generic I/O command, or production `DeviceTransport` work is authorized by this decision.
+
+The TASK-005 frozen snapshot remains an immutable historical runtime proof at project commit `2a0e21a` / tag `wonder-quest-task-005-runtime-proof`. Its vendored 17-file `agent_link` component was read-only verified byte-for-byte against upstream parent `3c93ecfcdc473c952a0e85d9797c2663e9ba7d87`. It must not be overwritten, rebased, re-vendored, rewritten, or relabeled as the `f4908e58` candidate. Its existing checkpoint, provenance, manifests, runtime report, commit, and tag retain their original meaning.
+
+Any later adoption of `f4908e58` must use a new task-scoped path and new provenance/runtime evidence after explicit Owner approval. It must preserve the TASK-005 directory and Git history unchanged, record the full upstream SHA, and separately validate the Device -> prompt -> Agent -> hardware-command -> Device round trip. `AL-001` and `AL-002` remain open; neither the new prompt entry point nor manifest/schema metadata is final hardware authority. Firmware-side deterministic validation remains mandatory before any real hardware action.
+
+**Reason:** upstream added the official Device-to-Agent prompt entry point after the source used by TASK-005, so new work needs an exact candidate SHA while the earlier real-device evidence remains reproducible and historically honest.
+
+**Impact:** future agent_link review starts from `f4908e58`; TASK-005 remains valid only as proof of the older runtime snapshot and is not silently upgraded.
+
+**Risks:** upstream may move again; ROROLEE behavior is not source-auditable here; the new prompt path may be mistaken for end-to-end safety authorization; candidate and historical evidence may be conflated. Full-SHA pinning, separate task paths, explicit evidence labels, and the existing firmware-side authority rule contain these risks.
+
+**Rejected alternative:** replacing the TASK-005 vendored component or rewriting its checkpoint in place, because that would destroy the provenance-to-runtime-evidence link and make the historical proof non-reproducible.
 
 ## Current migration freeze
 
