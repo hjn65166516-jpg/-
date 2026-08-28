@@ -1,8 +1,8 @@
 # TASK-006 — DeviceAction → ROROLEE Capability & Downlink Contract Gate
 
-- **Status:** GOVERNANCE READY — contract verdict recorded; no runtime Gate or production implementation authorized
+- **Status:** SCREEN GATE BLOCKED — governance/capability conclusions recorded; no production implementation authorized
 - **Task class:** governance / capability / contract investigation
-- **Owner approval:** TASK-006 governance artifacts only
+- **Owner approval:** governance artifacts plus the concluded SCREEN-only Runtime Gate; no production adapter
 - **Architecture baseline:** commit `97c482a`, tag `wonder-quest-v1.3-architecture`
 - **Domain baseline:** commit `b7ab567`, tag `wonder-quest-task-002-accepted`
 - **Application Ports baseline:** commit `b94e4a3`, tag `wonder-quest-task-003-accepted`
@@ -11,6 +11,8 @@
 - **TASK-005 strict result:** `FAIL — AGENT_LINK_NOTIFY_READINESS_CONTRACT_GAP`
 - **ROROLEE feasibility result:** `PASS_WITH_CONTRACT_GAP`
 - **Current Layer-2 Gate verdict:** `BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT`
+- **SCREEN Runtime Gate verdict:** `BLOCKED_BY_USER_SCOPED_SCREEN_ENDPOINT_CONTRACT`
+- **Open technical debt:** `AL-001`, `AL-002`
 
 ## Purpose
 
@@ -56,10 +58,10 @@ TASK-006 adds no Action, field, enum, wrapper, or payload model.
 
 | DeviceAction | Application semantic intent | Candidate official transport surface | Device/local execution responsibility | Evidence level | Current implementability | Deferred/open issue |
 |---|---|---|---|---|---|---|
-| `SHOW_QUEST` | Present the current Quest text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | `screen0` mechanism **SOURCE VERIFIED**; business use **RUNTIME-UNVERIFIED** | Not implementable as `DeviceTransport` while Layer 2 is missing | Plain text may terminate subtype/action-id semantics; the governed reduction is undecided |
-| `SHOW_VERIFYING` | Present deterministic verifying text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | Candidate **SOURCE VERIFIED**; business use **RUNTIME-UNVERIFIED** | Same Layer-2 block | Same possible subtype/action-id reduction |
-| `SHOW_SUCCESS` | Present deterministic success text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | Candidate **SOURCE VERIFIED**; business use **RUNTIME-UNVERIFIED** | Same Layer-2 block | Same possible subtype/action-id reduction |
-| `SHOW_HINT` | Present deterministic hint text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | Candidate **SOURCE VERIFIED**; business use **RUNTIME-UNVERIFIED** | Same Layer-2 block | Same possible subtype/action-id reduction |
+| `SHOW_QUEST` | Present the current Quest text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | transport mechanism **SOURCE VERIFIED**; unique USER endpoint **BLOCKED by AL-002**; business use **UNVERIFIED** | Not implementable while Layer 2 and AL-002 remain open | Plain text may terminate subtype/action-id semantics; the governed reduction is undecided |
+| `SHOW_VERIFYING` | Present deterministic verifying text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | transport mechanism **SOURCE VERIFIED**; unique USER endpoint **BLOCKED by AL-002**; business use **UNVERIFIED** | Same Layer-2 and AL-002 blocks | Same possible subtype/action-id reduction |
+| `SHOW_SUCCESS` | Present deterministic success text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | transport mechanism **SOURCE VERIFIED**; unique USER endpoint **BLOCKED by AL-002**; business use **UNVERIFIED** | Same Layer-2 and AL-002 blocks | Same possible subtype/action-id reduction |
+| `SHOW_HINT` | Present deterministic hint text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | transport mechanism **SOURCE VERIFIED**; unique USER endpoint **BLOCKED by AL-002**; business use **UNVERIFIED** | Same Layer-2 and AL-002 blocks | Same possible subtype/action-id reduction |
 | `PLAY_TTS` | Request spoken rendering of supplied text | No verified text-to-TTS downlink mapping; SDK audio callback consumes PCM/audio stream | TTS responsibility undecided; ESP32 audio playback is not implemented here | PCM callback **SOURCE VERIFIED**; text-to-PCM responsibility **UNVERIFIED** | **DEFERRED** | Do not map Domain text directly to a PCM callback |
 | `LED_STATE` | Render one of `IDLE/ACTIVE/SUCCESS/ERROR` | USER-scoped Generic I/O `led0`, RGB through SDK-defined `0x33` is only a candidate | ESP32 LED renderer after hardware acceptance and an approved state-to-output policy | `led0` mechanism **SOURCE VERIFIED**; hardware/runtime and semantic mapping **UNVERIFIED** | **DEFERRED** | Domain state is not RGB; physical LED is not independently accepted |
 | `WORLD_REFRESH` | Request the governed World presentation to refresh | No verified official surface | **UNDECIDED** | **UNVERIFIED / DEFERRED** | **DEFERRED** | Must not pre-decide ESP32 cache, App UI, LCD redraw, backend sync, or World projection ownership |
@@ -116,17 +118,34 @@ matching capability bit and output callback are present and no endpoint with the
 same ID already exists. This behavior is **SOURCE VERIFIED** and is not directly
 acceptable for Wonder Quest business mapping.
 
-### Possible USER-endpoint mitigation
+### USER-endpoint mitigation Gate result
 
-An application may be able to call the public `agent_link_register_io()` before
-`agent_link_start()` and explicitly pre-register USER-scoped endpoints. The SDK's
-source checks `FindIo()` before creating a synthetic endpoint with the same ID.
+The isolated SCREEN Gate tested public registration of an explicit USER-scoped
+`screen0` after `agent_link_init()` and before `agent_link_start()`. The result
+invalidated the proposed mitigation for the tested public lifecycle:
 
-This is a **SOURCE-SUPPORTED HYPOTHESIS / RUNTIME-UNVERIFIED**. It is not the
-chosen production solution. Adoption requires an isolated Gate proving manifest
-correctness, absence of duplicates, `audience=user`, reconnect behavior,
-official ROROLEE UI/runtime behavior, and no disruption of the SDK's internal
-manifest flow. No SDK patch is permitted.
+1. `agent_link_init()` first registered synthetic `screen0` as registry item 0;
+2. the explicit USER `screen0` was appended as registry item 1;
+3. `agent_link_register_io()` returned `ESP_OK` rather than rejecting or
+   replacing the duplicate;
+4. `agent_link_start()` reported `io=2`.
+
+The source explains the result: synthetic registration occurs inside
+`agent_link_init()`, while the public registration function has no duplicate-ID
+rejection or replace/override semantics. The duplicate registration is
+**SOURCE VERIFIED** and **RUNTIME VERIFIED**.
+
+The ambiguous manifest was deliberately not exposed to ROROLEE. No endpoint
+renaming, SDK patch, capability workaround, or AI-authority acceptance was
+attempted. The Gate result is:
+
+```text
+BLOCKED_BY_USER_SCOPED_SCREEN_ENDPOINT_CONTRACT
+```
+
+This result is recorded as `AL-002 — agent_link synthetic endpoint
+authority/override contract gap`. It is not a BLE, LCD, ROROLEE, or Generic I/O
+transport failure.
 
 ## Four-layer boundary
 
@@ -195,28 +214,31 @@ downlink contract is verified.
 
 ## Runtime capability Gates
 
-No runtime Gate is authorized by this governance task.
+The Owner-authorized SCREEN-only Runtime Gate has concluded. No further SCREEN
+workaround, LED Gate, production adapter, or other runtime Gate is authorized.
 
 ### Gate 6A — SCREEN capability Gate
 
-**Planning readiness:** YES, because the accepted LCD bring-up supplies the
-hardware precondition. Execution still requires separate Owner approval.
+**Final result:** `BLOCKED_BY_USER_SCOPED_SCREEN_ENDPOINT_CONTRACT`.
 
-Candidate test-only capability: `AGENT_CAP_SCREEN`.
+| Gate evidence | Result | Classification |
+|---|---|---|
+| isolated firmware build and flash | PASS | **RUNTIME VERIFIED** |
+| only `AGENT_CAP_SCREEN` declared | PASS; runtime `caps=0x0004` | **RUNTIME VERIFIED** |
+| audited agent_link snapshot | 17 files, byte-identical | **SOURCE VERIFIED** |
+| accepted LCD initialization | PASS | **RUNTIME VERIFIED** |
+| synthetic `screen0` registration | registry item 0 during `agent_link_init()` | **RUNTIME VERIFIED** |
+| explicit USER `screen0` registration | registry item 1; duplicate accepted | **RUNTIME VERIFIED** |
+| ROROLEE connection | not attempted after mandatory stop | **NOT TESTED** |
+| manifest acceptance | not exposed | **NOT TESTED** |
+| USER control | not exercised | **NOT TESTED** |
+| `SCREEN_GATE_OK` callback | not exercised | **NOT TESTED** |
+| `SCREEN_GATE_OK` LCD render | not exercised | **NOT TESTED** |
+| retry | none | **RUNTIME VERIFIED** |
 
-An isolated Gate must verify:
-
-1. an explicit USER-scoped screen endpoint is registered without an SDK patch;
-2. ROROLEE accepts and parses the manifest;
-3. ID, kind, value type, and `audience=user` are correct;
-4. no duplicate synthetic endpoint exists;
-5. one harmless STR command is issued through the official USER control path;
-6. the callback runs exactly once and the LCD renders the expected value;
-7. there is no retry or unsolicited message;
-8. reconnect behavior and the internal manifest flow remain correct.
-
-This Gate proves only capability behavior, not `DeviceTransport` or the missing
-Layer-2 contract.
+The NOT TESTED items are not failures. The Gate stopped because the SDK/public
+API could not establish one canonical USER-only `screen0` without an unapproved
+workaround. It does not prove or disprove the downstream ROROLEE screen runtime.
 
 ### Gate 6B — LED capability Gate
 
@@ -228,7 +250,9 @@ or arbitrary GPIO must not be treated as LED evidence. Only after that acceptanc
 may a separate USER-scoped `led0` ROROLEE Gate be proposed. SCREEN and LED must
 not be combined merely to exercise SDK behavior.
 
-## AL-001
+## Open technical debt
+
+### AL-001
 
 `AL-001 — agent_link notify-readiness public contract gap` remains open and is
 specified in `docs/technical-debt/AL-001.md`.
@@ -236,6 +260,17 @@ specified in `docs/technical-debt/AL-001.md`.
 TASK-006 must not require an unsolicited action immediately after connection.
 It must not use a fixed delay, log parsing, a speculative/probe send, Core ready
 callback replacement, retry-until-success, or an unapproved SDK patch.
+
+### AL-002
+
+`AL-002 — agent_link synthetic endpoint authority/override contract gap` is OPEN
+and specified in `docs/technical-debt/AL-002.md`.
+
+It records that `AGENT_CAP_SCREEN` creates an SDK-owned synthetic `screen0` with
+default AI audience, while the public registration API neither overrides it nor
+rejects the duplicate explicit USER endpoint. No production screen mapping is
+approved until an official public contract provides one unique USER-only
+endpoint with deterministic manifest identity.
 
 ## Inbound gap
 
@@ -278,11 +313,17 @@ does not reproduce it. Vendored SDK files must not be modified.
 
 ## Approved artifacts and production prohibition
 
-TASK-006 creates only:
+TASK-006 governance artifacts are:
 
 - `ai-workflow/current/TASK-006.md`;
 - `docs/technical-debt/AL-001.md`;
+- `docs/technical-debt/AL-002.md`;
 - `docs/investigations/rorolee-downlink-contract.md`.
+
+The separately approved SCREEN-only Runtime Gate created the isolated test-only
+firmware under `firmware/task006_screen_gate/`. It is Gate evidence, not a
+production dispatcher or `DeviceTransport` implementation. The blocked result
+does not authorize further firmware workarounds.
 
 It must not create `backend/app/connectors/**`, `backend/app/adapters/**`, a
 production `RoroleeDeviceTransport`, a production firmware dispatcher, a new
@@ -312,7 +353,7 @@ approves an implementation phase.
 - **AC-616:** default `AGENT_AUD_AI` is forbidden for business/hardware execution endpoints.
 - **AC-617:** no direct LLM-to-MCP/tool-to-hardware authority path is permitted.
 - **AC-618:** synthetic `screen0`/`led0` audience behavior is documented honestly.
-- **AC-619:** possible USER pre-registration remains `SOURCE-SUPPORTED / RUNTIME-UNVERIFIED` until tested.
+- **AC-619:** the tested USER pre-registration result is recorded as blocked; duplicate endpoint behavior is not treated as safe override semantics.
 - **AC-620:** SHOW candidate mappings document possible semantic collapse.
 - **AC-621:** the `PLAY_TTS` text-versus-PCM mismatch is recorded with no fake mapping.
 - **AC-622:** the `LED_STATE`-versus-RGB mismatch is recorded with no fake mapping.
@@ -351,6 +392,7 @@ approves an implementation phase.
 
 ## Stop declaration
 
-Stop after producing and validating the three governance artifacts. Do not
-commit, tag, begin a runtime Gate, implement a production adapter, or begin
-TASK-007. Await Owner review.
+Stop after recording and validating the SCREEN Gate and AL-002 governance
+conclusions. Do not commit, tag, attempt another runtime workaround, connect
+ROROLEE, implement a production adapter, begin the LED Gate, or begin TASK-007.
+Await Owner review.

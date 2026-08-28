@@ -63,11 +63,54 @@ The SDK's synthetic `screen0` and `led0` descriptor initializers omit `audience`
 so zero-initialization makes them `AGENT_AUD_AI`. They are not directly acceptable
 for Wonder Quest business mapping.
 
-The source also checks `FindIo()` before creating each synthetic endpoint. An
-application pre-registration of an explicit USER endpoint before
-`agent_link_start()` is therefore a **SOURCE-SUPPORTED HYPOTHESIS**, but its
-manifest, duplicate suppression, reconnect, ROROLEE UI, and internal-flow behavior
-remain **RUNTIME-UNVERIFIED**. It is not adopted as a production design.
+The isolated TASK-006 SCREEN Gate tested explicit USER registration after
+`agent_link_init()` and before `agent_link_start()`. This public lifecycle did
+not suppress or replace the synthetic endpoint:
+
+```text
+register_io[0]: screen0    synthetic; default AGENT_AUD_AI
+register_io[1]: screen0    application; explicit AGENT_AUD_USER
+start: io=2
+```
+
+The source establishes that synthetic registration occurs inside
+`agent_link_init()` and that `agent_link_register_io()` appends descriptors
+without rejecting or replacing duplicate IDs. These facts are **SOURCE VERIFIED**
+and **RUNTIME VERIFIED**.
+
+The manifest was deliberately not exposed to ROROLEE because duplicate endpoint
+identity violated the Gate's fail-closed authority rule. ROROLEE connection,
+manifest acceptance, USER control, callback, and test-text rendering are
+**NOT TESTED**, not failures.
+
+The SCREEN Gate result is:
+
+```text
+BLOCKED_BY_USER_SCOPED_SCREEN_ENDPOINT_CONTRACT
+```
+
+This is tracked as `AL-002 — agent_link synthetic endpoint authority/override
+contract gap`. It is not a BLE transport, LCD, ROROLEE runtime, or Generic I/O
+failure.
+
+### SCREEN Gate evidence
+
+| Evidence | Result | Classification |
+|---|---|---|
+| isolated firmware build/flash | PASS | **RUNTIME VERIFIED** |
+| declared capability | `AGENT_CAP_SCREEN` only; runtime `caps=0x0004` | **RUNTIME VERIFIED** |
+| accepted LCD initialization | PASS | **RUNTIME VERIFIED** |
+| audited SDK integrity | 17 files, byte-identical to TASK-005 snapshot | **SOURCE VERIFIED** |
+| duplicate `screen0` registration | two entries; start reports `io=2` | **RUNTIME VERIFIED** |
+| official ROROLEE connection | deliberately not attempted | **NOT TESTED** |
+| manifest and USER control | deliberately not attempted | **NOT TESTED** |
+| `SCREEN_GATE_OK` send/callback/render | zero sends; not exercised | **NOT TESTED** |
+| retry | zero | **RUNTIME VERIFIED** |
+
+AL-002 requires an official/public mechanism that preserves one unique
+USER-only screen endpoint and deterministic manifest identity. Endpoint renaming,
+capability-semantic workarounds, accepting AI authority, or a local SDK patch are
+not approved closures.
 
 ## Missing Layer-2 contract
 
@@ -186,3 +229,8 @@ The official ROROLEE/agent_link transport is feasible and runtime-proven for the
 tested local directions. The missing item is the official programmable Layer-2
 Application downlink contract. Therefore no production `DeviceTransport` adapter
 can be designed honestly yet, and none is authorized by TASK-006.
+
+The SCREEN capability path has an additional independent blocker, AL-002. It
+prevents a canonical USER-only `screen0` from being established through the
+tested public lifecycle. AL-001 also remains OPEN. Neither debt item changes the
+verified transport-feasibility evidence or authorizes another runtime workaround.
