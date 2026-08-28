@@ -895,3 +895,84 @@ Recommended Owner decision:
    path remains technically feasible but does not satisfy AC-517 or AC-520.
 
 No decision above authorizes TASK-006 or any SDK change.
+
+# Agent Stack Runtime Gate Checkpoint
+
+## Result and scope
+
+**Agent Stack Runtime Hello World Gate: PASS**
+
+Verified chain: `Project → Agent → Session → Turn → NDJSON → turn_finished(succeeded)`.
+
+This is a narrow cloud-runtime checkpoint. It verifies the Agent Stack
+Project -> Agent -> Session -> Turn -> NDJSON execution path only. It does not
+complete or accept TASK-006, prove Agent Stack -> ROROLEE action delivery, close
+either technical-debt item, or authorize a production `DeviceTransport`
+adapter.
+
+## Runtime evidence
+
+The following sequence is **RUNTIME VERIFIED**:
+
+| Stage | Observed result |
+|---|---|
+| Project discovery | `GET /api/console/projects` -> HTTP 200; one project returned |
+| Project | `proj_eb4978f55546435c8fa840c0bb8fa283` |
+| Default Agent creation | HTTP 201; `agent_3b41ac13fe0440c3a1cadd8948f797d7` |
+| Session creation | HTTP 201; `sess_5510c332c55547929fdef208fe72d21e` |
+| Turn creation | HTTP 201; `turn_becdf60f9563484c92da2a3c614bd424` |
+| NDJSON stream | five events; zero parse failures |
+| Assistant output | `assistant_message` -> `Hello World` |
+| Terminal event | `turn_finished` -> `succeeded` |
+
+The five observed NDJSON event types, in order, were:
+
+```text
+turn_started
+assistant_draft
+operation_step
+assistant_message
+turn_finished
+```
+
+## HTTP client classification
+
+The earlier PowerShell/.NET request path failed before receiving an HTTP
+response. `curl` then received valid Agent Stack HTTP responses for the same
+Gate. The old failure is therefore classified as:
+
+```text
+BLOCKED_BY_LOCAL_HTTP_CLIENT
+```
+
+This classification applies only to the old PowerShell/.NET HTTP client path.
+It is not Agent Stack network unreachability and does not block the verified
+`curl` path. The `curl` requests used no automatic retry, and the UAK was not
+logged.
+
+The first Session POST returned HTTP 400 when JSON crossed the
+PowerShell-to-`curl` argument boundary. Sending the same JSON through stdin then
+succeeded. This is strong evidence of local argument quoting damage, but the
+HTTP 400 response did not contain the required error envelope, so the service
+did not explicitly confirm that diagnosis.
+
+## Remote mutation and cost boundary
+
+This Gate was not read-only. It created and persisted one remote default Agent,
+one Session, and one Turn. They were not cleaned up. The Turn may have incurred
+model usage charges. No UAK or other secret was written to the repository or
+recorded in this report.
+
+## Unchanged governance boundaries
+
+- Layer-2 Application downlink remains
+  `BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT`.
+- `AL-001` remains `OPEN`.
+- `AL-002` remains `OPEN`.
+- A production `DeviceTransport` adapter remains `NOT APPROVED`.
+- No ROROLEE/device integration was started by this Gate.
+- The verified cloud path must not be promoted to evidence for the missing
+  Agent Stack -> ROROLEE delivery contract.
+
+This checkpoint records runtime evidence only. It must not be named or cited as
+TASK-006 accepted, TASK-006 passed, or TASK-006 complete.
