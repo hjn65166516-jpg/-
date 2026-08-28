@@ -186,11 +186,47 @@ This re-review is a documentation-only governance allowance. Production `DeviceT
 
 **Rejected alternative:** replacing the TASK-005 vendored component or rewriting its checkpoint in place, because that would destroy the provenance-to-runtime-evidence link and make the historical proof non-reproducible.
 
+### DEC-015 — Fast Demo Architecture Waiver
+
+**Owner-approved date:** 2026-08-28
+
+For competition Demo acceleration, the approved Fast Demo mainline is:
+
+```text
+ESP32-S3
+↕ USB Serial / JSONL
+PC Bridge
+↕ HTTPS
+TiDB Agent Stack
+```
+
+ROROLEE is not required on this Demo path. The ROROLEE / agent_link investigation is paused and is not a blocker for the Fast Demo. Existing TASK-005 and TASK-006 evidence remains historically valid and must not be rewritten as either failure or production acceptance.
+
+The PC Bridge is a DEV/DEMO connector, not a production connector decision. It owns deterministic orchestration, `ActionGuard`, and protocol translation at the Demo integration boundary. It must treat serial input and all Agent/LLM output as untrusted, validate them against a closed allowlist and current state, and fail closed on malformed, unexpected, duplicated, stale, or unauthorized input.
+
+TiDB Agent Stack remains the cloud Agent/AI runtime. It may generate personality feedback and support Agent sessions, turns, tools, skills, state, and memory within verified contracts. It does not gain reward, authoritative game-state, or hardware-execution authority.
+
+ESP32-S3 owns sensing, local hardware execution, and final device-side validation. The first Demo uses local deterministic green verification and does not depend on Cloud Vision. No LLM output may directly cause a device action without PC-side validation and final device-side validation.
+
+Wonder Quest Domain/Application remains authoritative for game state, verification-to-event mapping, reward issuance, and World updates. In particular, `VERIFY_SUCCESS` and the `ADD_TREE` reward must be produced only through deterministic Application/Domain rules; neither the PC Bridge transport layer nor an LLM may invent or directly mutate them.
+
+The waiver is limited to one `FIND_GREEN` Fast Demo Vertical Slice. It does not authorize ROROLEE, `screen0`, Generic I/O `0x33`, Cloud Vision, medical or treatment claims, persistent storage of raw children's media, or a broader production transport design. Raw child media must remain transient and must not be persisted.
+
+**Reason:** the official ROROLEE path still has open delivery, routing, readiness, endpoint-authority, and production `DeviceTransport` questions. Those questions are not required to demonstrate the accepted Wonder Quest deterministic loop with real ESP32-S3 sensing/display and TiDB Agent Stack personality feedback.
+
+**Impact:** `TASK-006` is checkpointed and paused; `TASK-007 — Fast Demo Vertical Slice` may begin under this narrow architecture waiver after its task card is reviewed. Profile A and the TASK-006 investigation remain available for later work but no longer govern Fast Demo sequencing.
+
+**Risks:** the Demo connector may be mistaken for production architecture; USB tethering hides deployment and offline constraints; two validation boundaries can drift; Agent Stack latency or failure can degrade presentation after authoritative reward state has already changed. Keep the connector explicitly DEV/DEMO, version the JSONL contract, make feedback non-authoritative, define timeout/fallback behavior before implementation, and preserve event ordering and idempotency evidence.
+
+**Deferred production questions:** device identity and binding, authentication, encryption, reconnect behavior, delivery receipts, retry/idempotency, offline operation, observability, update strategy, deployment topology, and the final ROROLEE-versus-direct transport choice remain undecided.
+
+**Rejected alternative:** continuing to make ROROLEE closure a prerequisite for the competition Demo, because it couples the demonstrable product loop to unresolved connector contracts without adding authority or safety value to the one-slice Demo.
+
 ## Current migration freeze
 
-The project remains in an Architecture Migration / Baseline Alignment freeze. Until the resume gates in `ARCHITECTURE_MIGRATION_CHECKPOINT.md` pass, allowed changes are limited to baseline documentation, read-only inspection, environment validation, official Skill installation/verification, non-mutating Hello World diagnostics explicitly authorized by the owner, the narrow TASK-003 Phase 1 exception defined by DEC-012, and the narrow TASK-005 runtime exception defined by DEC-013 after its separate final implementation approval.
+The project remains in an Architecture Migration / Baseline Alignment freeze. Until the resume gates in `ARCHITECTURE_MIGRATION_CHECKPOINT.md` pass, allowed changes are limited to baseline documentation, read-only inspection, environment validation, official Skill installation/verification, non-mutating Hello World diagnostics explicitly authorized by the owner, the narrow TASK-003 Phase 1 exception defined by DEC-012, the narrow TASK-005 runtime exception defined by DEC-013 after its separate final implementation approval, and the one-slice Fast Demo exception defined by DEC-015.
 
-Do not start or continue any TASK-003 work beyond DEC-012, any TASK-005 work beyond DEC-013, other feature development, real Agent Stack integration, broader ROROLEE/ESP32 integration, hardware drivers, or new business APIs during this freeze. Existing accepted software and hardware artifacts must be preserved without cleanup or reinterpretation.
+Do not start or continue any TASK-003 work beyond DEC-012, any TASK-005 work beyond DEC-013, work beyond the TASK-007 boundary established by DEC-015, other feature development, broader ROROLEE/ESP32 integration, unrelated hardware drivers, or new business APIs during this freeze. DEC-015 permits only the governed Fast Demo Agent Stack and ESP32/PC Bridge integration described there. Existing accepted software and hardware artifacts must be preserved without cleanup or reinterpretation.
 
 ## Conflict handling
 

@@ -1,6 +1,6 @@
 # TASK-006 — DeviceAction → ROROLEE Capability & Downlink Contract Gate
 
-- **Status:** GOVERNANCE RE-REVIEWED — official Agent-mediated loop candidate is source-visible; safe final execution remains blocked; no production implementation authorized
+- **Status:** PAUSED — INVESTIGATION CHECKPOINTED
 - **Task class:** governance / capability / contract investigation
 - **Owner approval:** governance artifacts plus the concluded SCREEN-only Runtime Gate; no production adapter
 - **Architecture baseline:** commit `97c482a`, tag `wonder-quest-v1.3-architecture`
@@ -17,6 +17,8 @@
 - **SCREEN Runtime Gate verdict:** `BLOCKED_BY_USER_SCOPED_SCREEN_ENDPOINT_CONTRACT`
 - **Open technical debt:** `AL-001`, `AL-002`
 - **Production DeviceTransport:** NOT APPROVED
+- **Fast Demo disposition:** NOT A BLOCKER under `DEC-015`
+- **Checkpointed prompt-path evidence:** Device → ROROLEE Prompt semantic path **RUNTIME VERIFIED**; Agent delivery/routing **UNVERIFIED**
 
 ## Purpose
 
@@ -27,6 +29,28 @@ wire protocol.
 
 TASK-006 completes when a credible mapping, capability, and contract verdict
 exists. It does not implement a production `DeviceTransport` adapter.
+
+## Pause disposition
+
+This investigation is paused under `DEC-015 — Fast Demo Architecture Waiver`.
+The pause checkpoints the evidence; it does not relabel unresolved contracts as
+resolved, withdraw the findings, or approve a production ROROLEE transport.
+
+The evidence boundary at pause is:
+
+```text
+Device → ROROLEE Prompt semantic path    RUNTIME VERIFIED
+Agent delivery / routing                 UNVERIFIED
+Agent → device execution authority       UNVERIFIED / BLOCKED FOR PRODUCTION
+AL-001                                   OPEN
+AL-002                                   OPEN
+Production DeviceTransport               NOT APPROVED
+```
+
+These findings do not block `TASK-007`. The Fast Demo uses USB Serial / JSONL
+and a DEV/DEMO PC Bridge instead of ROROLEE, `screen0`, or Generic I/O `0x33`.
+Any future restart of TASK-006 requires a separate Owner decision and must
+resume from this checkpoint rather than reinterpreting prior evidence.
 
 ## DEC-014 governance re-review
 
@@ -443,7 +467,7 @@ justified, and the Owner approves an implementation phase.
 - **AC-635:** `BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT` is not used as a global claim that the candidate platform loop is absent; it remains scoped to an unverified backend Application mapping.
 - **AC-636:** an Agent-Stack-only downlink is reported as a dependency; Agent Stack is not implemented in TASK-006.
 - **AC-637:** TASK-006 completion is a credible contract/capability verdict, not an adapter.
-- **AC-638:** no TASK-007 work begins.
+- **AC-638:** TASK-007 is not implemented within TASK-006; it may proceed independently only under DEC-015.
 - **AC-639:** full SHA `f4908e58d02ea1a1137a905a1d34ea05d6620d66` identifies the candidate; component version `0.1.0` is not used as identity.
 - **AC-640:** candidate source evidence is not promoted to ROROLEE/runtime evidence.
 - **AC-641:** platform-loop existence is separated from safe authorization and final device execution.
@@ -466,7 +490,7 @@ justified, and the Owner approves an implementation phase.
 - Safety expansion;
 - agent_link SDK patch;
 - arbitrary GPIO control;
-- TASK-007 and later work.
+- TASK-007 implementation within this investigation, and all later work.
 
 ## Stop declaration
 
