@@ -1,20 +1,24 @@
-# ROROLEE Application Downlink Contract Investigation
+# ROROLEE Agent-Mediated Downlink and Execution Contract Investigation
 
-- **Investigation:** TASK-006 Layer-2 Gate
+- **Investigation:** TASK-006 Layer-2 Gate, re-reviewed against DEC-014
 - **Date:** 2026-08-28
-- **Status:** COMPLETE FOR CURRENT EVIDENCE; official programmable downlink remains unverified
-- **Current verdict:** `BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT`
+- **Status:** COMPLETE FOR CURRENT GOVERNANCE EVIDENCE; candidate platform loop is source-visible and runtime-unverified
+- **Candidate baseline:** `f4908e58d02ea1a1137a905a1d34ea05d6620d66`
+- **Primary verdict:** `BLOCKED_BY_AGENT_TO_DEVICE_EXECUTION_AUTHORITY_CONTRACT`
+- **Legacy verdict scope:** `BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT` applies only to a backend Application `DeviceTransport` mapping, not to platform-loop existence
+- **SCREEN-specific verdict:** `BLOCKED_BY_USER_SCOPED_SCREEN_ENDPOINT_CONTRACT`
+- **AL-001 / AL-002:** OPEN
 - **Production adapter authorized:** NO
 
 ## Question
 
-Does an official programmable path exist by which Wonder Quest Application logic
-can select a bound ROROLEE/device context and deliver an accepted `DeviceAction`
-through ROROLEE and agent_link, without inventing an API or relying on direct LLM
-hardware authority?
+Does the DEC-014 candidate establish an official Device → prompt → Agent → device
+path, and if so, does that path also establish a Wonder Quest-safe authorization
+and final execution contract or a production backend `DeviceTransport` mapping?
 
-This investigation addresses Layer 2 only. It does not dispute the runtime-proven
-Layer-3 BLE/agent_link path.
+This investigation separates platform-loop existence from project runtime proof,
+safe execution authority, and the backend Application boundary. It does not
+dispute the TASK-005 runtime-proven Layer-3 BLE/agent_link path.
 
 ## Evidence sources audited
 
@@ -25,9 +29,11 @@ Layer-3 BLE/agent_link path.
 | Audited 17-file agent_link snapshot | Generic I/O direction, `0x33` dispatch, manifest, audience, callbacks, FFC4 event behavior | **SOURCE VERIFIED** |
 | Official ROROLEE UI observed during TASK-005 | Manual I/O Console behavior only | **RUNTIME VERIFIED**, not a programmable API contract |
 | Public official-source discovery performed on 2026-08-28 | No applicable official ROROLEE Application/Connector downlink API contract was located | Contract remains **UNVERIFIED**; absence is not proof of non-existence |
+| DEC-014 candidate commit `f4908e58d02ea1a1137a905a1d34ea05d6620d66` | Adds `AGENT_EVT_PROMPT`, `agent_link_push_prompt()`, and an example expecting Agent → `camera0` MCP/Generic-I/O execution | **SOURCE VERIFIED** candidate behavior; **RUNTIME UNVERIFIED** |
 
 No unofficial search result, generic BLE utility, private endpoint inference, or
-manual UI behavior is promoted to an official programmable contract.
+manual UI behavior is promoted to an official programmable contract. Candidate
+source comments about App forwarding are not promoted to project runtime proof.
 
 ## What is already verified
 
@@ -112,22 +118,57 @@ USER-only screen endpoint and deterministic manifest identity. Endpoint renaming
 capability-semantic workarounds, accepting AI authority, or a local SDK patch are
 not approved closures.
 
-## Missing Layer-2 contract
+## What `f4908e58` changes
+
+The exact candidate commit changes seven files. For the governed path it:
+
+1. adds `AGENT_EVT_PROMPT = 4`;
+2. adds `agent_link_push_prompt(const char *utf8)`;
+3. frames the text as one FFC4 control-plane event after the transport's existing
+   `is_ready` check;
+4. documents `ESP_OK` as queued-for-send, rejects an oversized single frame, and
+   states that a dropped frame is not resent;
+5. states that the App forwards firmware-authored text verbatim to the Agent;
+6. changes the upstream camera example to push a fixed prompt every ten seconds
+   and expect the Agent to call `camera0`, returning through `0x33 IoActuate` to
+   the camera callback.
+
+This is sufficient to replace the former broad inference that no official
+Agent-mediated platform loop exists. It is not sufficient to accept the loop for
+Wonder Quest:
+
+- no candidate build, flash, ROROLEE connection, prompt forwarding, Agent call,
+  command callback, or hardware result is runtime-verified in this project;
+- the example's `camera0` descriptor omits `audience`, leaving it at default
+  `AGENT_AUD_AI`; the Agent therefore calls an AI-visible hardware endpoint;
+- the candidate does not define a closed Wonder Quest `DeviceAction` command
+  envelope, user/device binding, deterministic allowlist and argument validation,
+  or final execution receipt;
+- queued-for-send is not App acceptance, Agent completion, `0x33` delivery,
+  callback completion, or hardware completion;
+- the new API uses the existing readiness surface and does not close AL-001;
+- the commit does not change synthetic `screen0` registration/audience behavior
+  and therefore does not close AL-002.
+
+The upstream example is useful feasibility evidence and an unsafe production
+authority model for this project. Both statements can be true at the same time.
+
+## Re-scoped Layer-2 and execution contract
 
 | Required question | Current answer | Evidence status |
 |---|---|---|
-| Is there a PC/Application-callable interface? | No applicable official interface has been verified | **UNVERIFIED** |
-| Is the path an Agent Stack tool? | Not established | **UNVERIFIED** |
-| Is it a Connector API? | Not established | **UNVERIFIED** |
-| Is it a Custom Service path? | Not established | **UNVERIFIED** |
-| Is it cloud-only or ROROLEE-local? | Manual UI is local/officially observed; programmable topology is unknown | **UNVERIFIED** |
+| Does an official Agent-mediated platform path exist? | Yes at candidate-source level: prompt event → App forwarding → Agent → endpoint/`0x33` | **SOURCE VERIFIED / RUNTIME UNVERIFIED** |
+| Is there a PC/backend Application-callable interface? | No applicable official interface has been verified | **UNVERIFIED** |
+| Is the prompt path a production `DeviceTransport` mapping? | No; it originates in firmware and is directionally/semantically different | **NOT ESTABLISHED** |
+| Is the path an Agent Stack tool or Connector API? | The source example names an Agent/MCP endpoint, but the callable cloud/Application contract is not defined here | **SOURCE VERIFIED example / contract UNVERIFIED** |
+| Is it cloud-only or ROROLEE-local? | App forwarding is stated; deploy/runtime topology remains unverified | **SOURCE VERIFIED statement / RUNTIME UNVERIFIED** |
 | Is the manual I/O Console the only exposed path? | It is the only path observed so far, but exclusivity is not proven | **RUNTIME VERIFIED / UNVERIFIED** |
 | How is a bound device selected? | No official callable contract found | **UNVERIFIED** |
 | What identity/context names the target? | Device name supports discovery, but no programmable target identifier is verified | **UNVERIFIED** |
 | What auth, permission, or product registration is required? | No callable contract found | **UNVERIFIED** |
-| Can USER endpoints be invoked programmatically? | Manual UI invocation works; programmatic invocation is not verified | **RUNTIME VERIFIED / UNVERIFIED** |
-| What method and schema are used? | Not verified | **UNVERIFIED** |
-| What does success mean? | Not defined for Application callers | **UNVERIFIED** |
+| Can USER endpoints be invoked by the Agent? | The example uses an AI-visible endpoint, not a USER-only endpoint | **SOURCE VERIFIED example; safe USER path UNVERIFIED** |
+| What method and schema are used? | Prompt is UTF-8 event `0x04`; final Wonder Quest command schema is not defined | **SOURCE VERIFIED / UNVERIFIED** |
+| What does prompt-send success mean? | Queued for send only | **SOURCE VERIFIED** |
 | What does ACK mean? | TASK-005 observed `status=0,error=0`; whether this means request accepted, App accepted, BLE write, or callback completion is undocumented for an Application API | **RUNTIME VERIFIED observation / contract UNVERIFIED** |
 | What errors exist? | Not verified | **UNVERIFIED** |
 | What happens on disconnect or ambiguous delivery? | BLE lifecycle is known; Application delivery semantics are not | **RUNTIME VERIFIED / UNVERIFIED** |
@@ -135,11 +176,11 @@ not approved closures.
 | Is idempotency documented? | No applicable downlink contract found | **UNVERIFIED** |
 | What payload limits apply? | ATT MTU 256 was observed; end-to-end Application payload limits are not documented | **RUNTIME VERIFIED observation / UNVERIFIED** |
 | Is fragmentation documented? | agent_link internal framing exists, but no Application downlink contract was found | **SOURCE VERIFIED / UNVERIFIED** |
-| Does the path depend on Agent Stack? | Architecture suggests the official cloud chain, but the required callable downlink has not been verified | **ARCHITECTURAL INFERENCE / UNVERIFIED** |
+| Does the path depend on Agent Stack? | It depends on an Agent-mediated App path; exact Agent Stack deployment/API contract is not established by this source commit | **SOURCE VERIFIED / UNVERIFIED** |
 
 ## Directionality and non-equivalence rules
 
-The verified paths are:
+The runtime-verified paths remain:
 
 ```text
 official ROROLEE manual USER control
@@ -151,7 +192,18 @@ ESP32 AGENT_EVT_CUSTOM
 → official ROROLEE observation
 ```
 
-Neither proves:
+The candidate additionally defines, at source level only:
+
+```text
+ESP32 firmware-authored prompt
+→ AGENT_EVT_PROMPT / FFC4
+→ App forwards text verbatim
+→ Agent calls AI-visible camera0
+→ Generic I/O 0x33
+→ ESP32 callback
+```
+
+That candidate path does not prove runtime completion, safe authority, or:
 
 ```text
 PC Application
@@ -162,6 +214,8 @@ PC Application
 `AGENT_EVT_CUSTOM` is device-to-App and must not be reinterpreted as
 Application-to-device downlink. A manual ROROLEE I/O Console is test evidence for
 Layer 3, not a production implementation of the Application `DeviceTransport`.
+Likewise, `agent_link_push_prompt()` is a firmware-originated Agent input, not a
+backend `DeviceTransport.send_action()` implementation.
 
 ## Semantic mapping rule
 
@@ -187,28 +241,35 @@ The same reasoning does not currently close:
 - `LED_STATE{semantic state}` → RGB;
 - `WORLD_REFRESH{}` → an undecided execution owner.
 
-## Required evidence to reopen the Gate
+## Required evidence to reopen the candidate Gate
 
-An applicable official contract or runtime-accessible official interface must
-establish:
+Before the candidate can move beyond governance review, a separately approved
+Gate must establish:
 
-1. the Application/Connector invocation surface;
-2. bound-device selection and target identity;
-3. authentication, authorization, product/registration prerequisites;
-4. whether explicit USER endpoints are programmatically invocable;
-5. request method/schema and business-semantic mapping;
-6. success, ACK, error, timeout, disconnect, and ambiguous-delivery semantics;
-7. payload/fragmentation limits;
-8. retry and idempotency rules;
-9. whether Agent Stack is mandatory.
+1. exact-candidate provenance without modifying the TASK-005 frozen snapshot;
+2. real Device → prompt → App → Agent → command → Device completion;
+3. bound-user, Agent/session, and device target identity;
+4. an approved alternative to direct AI/LLM authority over hardware endpoints;
+5. a closed command/`DeviceAction` mapping and deterministic firmware allowlist,
+   schema, range, state, and replay validation;
+6. success, ACK, error, timeout, disconnect, and ambiguous-delivery semantics at
+   every boundary, including final execution receipt if required;
+7. payload/fragmentation limits, retry, and idempotency rules;
+8. whether and how USER-only endpoints are callable without reopening AL-002;
+9. whether Agent Stack is mandatory and, separately, whether any backend
+   Application `DeviceTransport` mapping is required.
 
 If Agent Stack is mandatory, TASK-006 stops and reports the dependency. It must
-not implement Agent Stack. If the contract remains unavailable or unverified, the
-Gate result remains:
+not implement Agent Stack. Until the safe final execution contract and runtime
+proof exist, the candidate Gate result remains:
 
 ```text
-BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT
+BLOCKED_BY_AGENT_TO_DEVICE_EXECUTION_AUTHORITY_CONTRACT
 ```
+
+For a separately proposed backend Application `DeviceTransport`, the narrower
+`BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT` remains applicable until an
+official caller/target/mapping contract is verified.
 
 ## Inbound contract gap
 
@@ -226,11 +287,23 @@ separate Owner-approved contract task.
 ## Conclusion
 
 The official ROROLEE/agent_link transport is feasible and runtime-proven for the
-tested local directions. The missing item is the official programmable Layer-2
-Application downlink contract. Therefore no production `DeviceTransport` adapter
-can be designed honestly yet, and none is authorized by TASK-006.
+TASK-005 local directions. The DEC-014 candidate additionally establishes an
+intended official Agent-mediated loop at source level, so absence of a platform
+loop is no longer the main blocker. The candidate is not runtime-verified here,
+and its example uses direct AI-visible hardware authority. The primary blocker is
+therefore the safe Agent-to-device authorization and final execution contract,
+not platform-loop existence.
+
+Production `DeviceTransport` remains NOT APPROVED. The firmware-originated prompt
+path is not equivalent to a backend Application downlink, and no production
+adapter can be designed honestly from the candidate alone.
 
 The SCREEN capability path has an additional independent blocker, AL-002. It
 prevents a canonical USER-only `screen0` from being established through the
-tested public lifecycle. AL-001 also remains OPEN. Neither debt item changes the
-verified transport-feasibility evidence or authorizes another runtime workaround.
+tested public lifecycle, but it is not the global platform-loop blocker. AL-001
+also remains OPEN and is not closed by the candidate's existing readiness check.
+Neither debt item authorizes another runtime workaround.
+
+The TASK-005 runtime proof at commit `2a0e21a` / tag
+`wonder-quest-task-005-runtime-proof` remains frozen and is not rewritten or
+relabeled as evidence for `f4908e58`.

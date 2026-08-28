@@ -1,6 +1,6 @@
 # TASK-006 — DeviceAction → ROROLEE Capability & Downlink Contract Gate
 
-- **Status:** SCREEN GATE BLOCKED — governance/capability conclusions recorded; no production implementation authorized
+- **Status:** GOVERNANCE RE-REVIEWED — official Agent-mediated loop candidate is source-visible; safe final execution remains blocked; no production implementation authorized
 - **Task class:** governance / capability / contract investigation
 - **Owner approval:** governance artifacts plus the concluded SCREEN-only Runtime Gate; no production adapter
 - **Architecture baseline:** commit `97c482a`, tag `wonder-quest-v1.3-architecture`
@@ -8,11 +8,15 @@
 - **Application Ports baseline:** commit `b94e4a3`, tag `wonder-quest-task-003-accepted`
 - **TASK-004 baseline:** commit `9d02353`, tag `wonder-quest-task-004-accepted`
 - **TASK-005 runtime-proof baseline:** commit `2a0e21a`, tag `wonder-quest-task-005-runtime-proof`
+- **agent_link upstream candidate:** `f4908e58d02ea1a1137a905a1d34ea05d6620d66` under DEC-014; candidate only, not the TASK-005 runtime baseline
 - **TASK-005 strict result:** `FAIL — AGENT_LINK_NOTIFY_READINESS_CONTRACT_GAP`
 - **ROROLEE feasibility result:** `PASS_WITH_CONTRACT_GAP`
-- **Current Layer-2 Gate verdict:** `BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT`
+- **Platform-loop candidate:** Device → prompt → App → Agent → Generic I/O/MCP → device is **SOURCE VERIFIED / RUNTIME UNVERIFIED** at `f4908e58`
+- **Primary governance blocker:** `BLOCKED_BY_AGENT_TO_DEVICE_EXECUTION_AUTHORITY_CONTRACT`
+- **Legacy Layer-2 verdict:** `BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT` is retained only for a backend Application `DeviceTransport` mapping; it is superseded as a claim that no official Agent-mediated platform loop exists
 - **SCREEN Runtime Gate verdict:** `BLOCKED_BY_USER_SCOPED_SCREEN_ENDPOINT_CONTRACT`
 - **Open technical debt:** `AL-001`, `AL-002`
+- **Production DeviceTransport:** NOT APPROVED
 
 ## Purpose
 
@@ -23,6 +27,41 @@ wire protocol.
 
 TASK-006 completes when a credible mapping, capability, and contract verdict
 exists. It does not implement a production `DeviceTransport` adapter.
+
+## DEC-014 governance re-review
+
+The exact upstream candidate `f4908e58d02ea1a1137a905a1d34ea05d6620d66`
+adds `AGENT_EVT_PROMPT = 4` and `agent_link_push_prompt()`. The official source
+states that the App forwards the firmware-authored text verbatim to the Agent.
+Its camera example periodically pushes a prompt and expects the Agent to invoke
+the AI-visible `camera0` endpoint, which returns through Generic I/O `0x33` to a
+device callback. These facts establish an intended official Agent-mediated
+platform loop at **SOURCE VERIFIED** level.
+
+They do not establish project runtime acceptance. This repository has not
+adopted, built, flashed, or exercised the candidate through ROROLEE, and the
+candidate API returns success when a prompt is queued, documents no resend for a
+dropped frame, and does not provide a device-execution receipt. The example's
+`camera0` descriptor omits `audience`, so it remains default `AGENT_AUD_AI` and
+is not an acceptable Wonder Quest hardware authority path.
+
+Therefore the former broad inference — “no official programmable path, so the
+platform loop is absent” — no longer governs this candidate. The unresolved
+primary boundary is narrower and more important: which Agent output is allowed
+to become which closed `DeviceAction`, how target identity and user authority
+are bound, where deterministic schema/range/state validation occurs, and what
+ACK/error/timeout/retry semantics mean before firmware execution. Until that
+contract and a separately approved Runtime Gate pass:
+
+```text
+BLOCKED_BY_AGENT_TO_DEVICE_EXECUTION_AUTHORITY_CONTRACT
+```
+
+The exact label `BLOCKED_BY_ROROLEE_CONNECTOR_EXECUTION_CONTRACT` did not exist
+in the checkpointed tracked documents. If used as shorthand for “no platform
+loop exists,” it is superseded by the candidate source. If used for the still
+missing secure Agent/Connector-to-device execution contract, its substance is
+retained under the more precise blocker above.
 
 ## Evidence vocabulary
 
@@ -58,10 +97,10 @@ TASK-006 adds no Action, field, enum, wrapper, or payload model.
 
 | DeviceAction | Application semantic intent | Candidate official transport surface | Device/local execution responsibility | Evidence level | Current implementability | Deferred/open issue |
 |---|---|---|---|---|---|---|
-| `SHOW_QUEST` | Present the current Quest text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | transport mechanism **SOURCE VERIFIED**; unique USER endpoint **BLOCKED by AL-002**; business use **UNVERIFIED** | Not implementable while Layer 2 and AL-002 remain open | Plain text may terminate subtype/action-id semantics; the governed reduction is undecided |
-| `SHOW_VERIFYING` | Present deterministic verifying text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | transport mechanism **SOURCE VERIFIED**; unique USER endpoint **BLOCKED by AL-002**; business use **UNVERIFIED** | Same Layer-2 and AL-002 blocks | Same possible subtype/action-id reduction |
-| `SHOW_SUCCESS` | Present deterministic success text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | transport mechanism **SOURCE VERIFIED**; unique USER endpoint **BLOCKED by AL-002**; business use **UNVERIFIED** | Same Layer-2 and AL-002 blocks | Same possible subtype/action-id reduction |
-| `SHOW_HINT` | Present deterministic hint text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | transport mechanism **SOURCE VERIFIED**; unique USER endpoint **BLOCKED by AL-002**; business use **UNVERIFIED** | Same Layer-2 and AL-002 blocks | Same possible subtype/action-id reduction |
+| `SHOW_QUEST` | Present the current Quest text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | platform route **SOURCE VERIFIED / RUNTIME UNVERIFIED** at the candidate; unique USER endpoint **BLOCKED by AL-002**; safe business execution **UNVERIFIED** | Not implementable while execution authority and AL-002 remain open | Plain text may terminate subtype/action-id semantics; the governed reduction is undecided |
+| `SHOW_VERIFYING` | Present deterministic verifying text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | same candidate route; unique USER endpoint **BLOCKED by AL-002**; safe business execution **UNVERIFIED** | Same execution-authority and AL-002 blocks | Same possible subtype/action-id reduction |
+| `SHOW_SUCCESS` | Present deterministic success text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | same candidate route; unique USER endpoint **BLOCKED by AL-002**; safe business execution **UNVERIFIED** | Same execution-authority and AL-002 blocks | Same possible subtype/action-id reduction |
+| `SHOW_HINT` | Present deterministic hint text | USER-scoped Generic I/O `screen0`, STR through SDK-defined `0x33` | ESP32 LCD renderer | same candidate route; unique USER endpoint **BLOCKED by AL-002**; safe business execution **UNVERIFIED** | Same execution-authority and AL-002 blocks | Same possible subtype/action-id reduction |
 | `PLAY_TTS` | Request spoken rendering of supplied text | No verified text-to-TTS downlink mapping; SDK audio callback consumes PCM/audio stream | TTS responsibility undecided; ESP32 audio playback is not implemented here | PCM callback **SOURCE VERIFIED**; text-to-PCM responsibility **UNVERIFIED** | **DEFERRED** | Do not map Domain text directly to a PCM callback |
 | `LED_STATE` | Render one of `IDLE/ACTIVE/SUCCESS/ERROR` | USER-scoped Generic I/O `led0`, RGB through SDK-defined `0x33` is only a candidate | ESP32 LED renderer after hardware acceptance and an approved state-to-output policy | `led0` mechanism **SOURCE VERIFIED**; hardware/runtime and semantic mapping **UNVERIFIED** | **DEFERRED** | Domain state is not RGB; physical LED is not independently accepted |
 | `WORLD_REFRESH` | Request the governed World presentation to refresh | No verified official surface | **UNDECIDED** | **UNVERIFIED / DEFERRED** | **DEFERRED** | Must not pre-decide ESP32 cache, App UI, LCD redraw, backend sync, or World projection ownership |
@@ -154,9 +193,9 @@ Layer 1 — Domain / Application
 DeviceAction + DeviceTransport.send_action(...)
         │
         ▼
-Layer 2 — Connector / Application Downlink Contract
-Missing official programmable path from Application logic
-to the bound ROROLEE/device context
+Layer 2 — Agent / Connector Execution Authority Contract
+Official candidate route exists; deterministic authorization, semantic mapping,
+target binding, delivery meaning, and final execution boundary remain unresolved
         │
         ▼
 Layer 3 — ROROLEE / agent_link transport
@@ -178,25 +217,36 @@ Application DeviceAction
 
 These layers must not be collapsed.
 
-## Application-to-ROROLEE downlink verdict
+## Agent-mediated loop and Application downlink verdict
 
-The accepted runtime evidence proves official ROROLEE manual control through
-Generic I/O `0x33`, not a PC/Application-callable Layer-2 interface. The current
-official/source investigation has not verified a Connector API, Custom Service,
-cloud API, or other programmable path that lets Application logic select a bound
-device and invoke a USER-scoped endpoint with documented auth, ACK, error,
-delivery, retry, idempotency, and payload semantics.
+The accepted TASK-005 runtime evidence proves official ROROLEE manual control
+through Generic I/O `0x33`. DEC-014 plus the exact `f4908e58` source now add a
+different fact: firmware can queue an `AGENT_EVT_PROMPT`, the App is specified to
+forward that text to the Agent, and the upstream example expects the Agent to
+invoke an AI-visible actuator that returns to the device through `0x33`.
 
-The current verdict is therefore:
+This means the broad platform-feasibility question is no longer blocked solely
+by absence of an official programmable route. The candidate route is
+**SOURCE VERIFIED / RUNTIME UNVERIFIED**. It still lacks a Wonder Quest-safe
+execution contract: closed command schema, deterministic validation, user and
+device binding, approved endpoint authority, ACK/error/timeout meaning, retry
+and idempotency policy, and proof that the final firmware action completed.
+
+The current primary verdict is therefore:
 
 ```text
-BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT
+BLOCKED_BY_AGENT_TO_DEVICE_EXECUTION_AUTHORITY_CONTRACT
 ```
 
-The manual ROROLEE I/O Console is not production `DeviceTransport` evidence. If
-the only real Application downlink requires Agent Stack, record that dependency
-and stop; Agent Stack must not be implemented in TASK-006. Detailed evidence and
-open questions are in
+The old `BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT` remains applicable
+only to a backend Application-driven `DeviceTransport`: a firmware-originated
+prompt is not equivalent to a PC/backend caller selecting a bound device. No
+official mapping from `DeviceTransport.send_action()` into the candidate route
+has been verified, and inventing one remains prohibited.
+
+The manual ROROLEE I/O Console and the source-only upstream example are neither
+production `DeviceTransport` evidence nor runtime acceptance. Agent Stack must
+not be implemented in TASK-006. Detailed evidence and open questions are in
 `docs/investigations/rorolee-downlink-contract.md`.
 
 ## DeviceTransport status
@@ -214,8 +264,9 @@ downlink contract is verified.
 
 ## Runtime capability Gates
 
-The Owner-authorized SCREEN-only Runtime Gate has concluded. No further SCREEN
-workaround, LED Gate, production adapter, or other runtime Gate is authorized.
+The Owner-authorized SCREEN-only Runtime Gate has concluded. The DEC-014 review
+does not authorize a dynamic-prompt Runtime Gate, further SCREEN workaround, LED
+Gate, production adapter, or any other runtime work.
 
 ### Gate 6A — SCREEN capability Gate
 
@@ -261,6 +312,12 @@ TASK-006 must not require an unsolicited action immediately after connection.
 It must not use a fixed delay, log parsing, a speculative/probe send, Core ready
 callback replacement, retry-until-success, or an unapproved SDK patch.
 
+The candidate `agent_link_push_prompt()` checks the transport's existing
+`is_ready` surface and returns once the frame is queued; it does not add a public
+notification-readiness or delivery-receipt contract. The upstream camera example
+uses a fixed periodic prompt, which is demo evidence, not an approved AL-001
+closure or Wonder Quest lifecycle policy.
+
 ### AL-002
 
 `AL-002 — agent_link synthetic endpoint authority/override contract gap` is OPEN
@@ -271,6 +328,12 @@ default AI audience, while the public registration API neither overrides it nor
 rejects the duplicate explicit USER endpoint. No production screen mapping is
 approved until an official public contract provides one unique USER-only
 endpoint with deterministic manifest identity.
+
+`f4908e58` does not modify this registration/audience behavior. AL-002 therefore
+remains the blocker for the `screen0` capability mapping, but it is not the
+global blocker for whether an Agent-mediated platform loop exists. Avoiding
+`screen0` would avoid this specific Gate only; it would not close the primary
+execution-authority contract.
 
 ## Inbound gap
 
@@ -289,9 +352,10 @@ FFC4, BLE frames, and SDK payloads must not enter Domain/Application.
 If later work genuinely needs inbound Application semantics, stop for a separate
 Owner-approved contract task.
 
-## Audited source snapshot
+## Audited source baselines
 
-The TASK-005 vendored agent_link snapshot is read-only:
+The TASK-005 vendored agent_link snapshot is read-only and remains the frozen
+runtime-proof source:
 
 - file count: 17;
 - aggregate manifest SHA-256:
@@ -311,6 +375,12 @@ Reproducible aggregation rule:
 This rule reproduces the recorded aggregate. Ordinal case-sensitive ordering
 does not reproduce it. Vendored SDK files must not be modified.
 
+The separate DEC-014 candidate is identified only by full SHA
+`f4908e58d02ea1a1137a905a1d34ea05d6620d66`. Its commit changes seven files and
+adds the prompt event/API plus an upstream camera example. Source review of that
+commit does not rewrite the 17-file TASK-005 manifest and is not runtime evidence
+for the candidate.
+
 ## Approved artifacts and production prohibition
 
 TASK-006 governance artifacts are:
@@ -329,9 +399,10 @@ It must not create `backend/app/connectors/**`, `backend/app/adapters/**`, a
 production `RoroleeDeviceTransport`, a production firmware dispatcher, a new
 FastAPI route, an Agent Stack integration, or a placeholder production file.
 
-A production adapter proposal is allowed only after an official programmable
-downlink is verified, required capability Gates pass, and the Owner separately
-approves an implementation phase.
+A production adapter proposal is allowed only after the Agent-mediated route is
+runtime verified, its execution-authority contract is closed, required
+capability Gates pass, a backend `DeviceTransport` mapping is separately
+justified, and the Owner approves an implementation phase.
 
 ## Acceptance Criteria
 
@@ -345,7 +416,7 @@ approves an implementation phase.
 - **AC-608:** no new Domain action, field, enum, or wrapper is introduced.
 - **AC-609:** the existing `DeviceTransport` is preserved.
 - **AC-610:** an Application `DeviceAction` is not treated as a BLE/wire protocol.
-- **AC-611:** the official programmable Application-to-ROROLEE downlink is investigated.
+- **AC-611:** the `f4908e58` Agent-mediated prompt route is distinguished from a backend Application `DeviceTransport` downlink.
 - **AC-612:** the manual ROROLEE I/O Console is not production `DeviceTransport` evidence.
 - **AC-613:** Generic I/O directionality remains honest.
 - **AC-614:** `AGENT_EVT_CUSTOM` is not misused as Application-to-device downlink.
@@ -369,10 +440,17 @@ approves an implementation phase.
 - **AC-632:** the agent_link SDK is not patched.
 - **AC-633:** no Agent Stack, TiDB, MOSS, Cloud Vision, or Camera upload work is introduced.
 - **AC-634:** evidence labels distinguish `OFFICIAL DOCUMENTED`, `SOURCE VERIFIED`, `RUNTIME VERIFIED`, `UNVERIFIED`, `ARCHITECTURAL INFERENCE`, and `DEFERRED`.
-- **AC-635:** an unavailable/unverified downlink produces `BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT`.
+- **AC-635:** `BLOCKED_BY_ROROLEE_APPLICATION_DOWNLINK_CONTRACT` is not used as a global claim that the candidate platform loop is absent; it remains scoped to an unverified backend Application mapping.
 - **AC-636:** an Agent-Stack-only downlink is reported as a dependency; Agent Stack is not implemented in TASK-006.
 - **AC-637:** TASK-006 completion is a credible contract/capability verdict, not an adapter.
 - **AC-638:** no TASK-007 work begins.
+- **AC-639:** full SHA `f4908e58d02ea1a1137a905a1d34ea05d6620d66` identifies the candidate; component version `0.1.0` is not used as identity.
+- **AC-640:** candidate source evidence is not promoted to ROROLEE/runtime evidence.
+- **AC-641:** platform-loop existence is separated from safe authorization and final device execution.
+- **AC-642:** the primary candidate blocker is `BLOCKED_BY_AGENT_TO_DEVICE_EXECUTION_AUTHORITY_CONTRACT`.
+- **AC-643:** AL-001 and AL-002 remain OPEN without being misrepresented as global platform-loop blockers.
+- **AC-644:** Production `DeviceTransport` remains NOT APPROVED.
+- **AC-645:** the TASK-005 frozen runtime proof, vendored source, provenance, commit, and tag are not rewritten.
 
 ## Explicitly out of scope
 
@@ -392,7 +470,7 @@ approves an implementation phase.
 
 ## Stop declaration
 
-Stop after recording and validating the SCREEN Gate and AL-002 governance
-conclusions. Do not commit, tag, attempt another runtime workaround, connect
-ROROLEE, implement a production adapter, begin the LED Gate, or begin TASK-007.
-Await Owner review.
+Stop after the DEC-014 governance re-review. Do not commit, tag, adopt or vendor
+the candidate, build, flash, attempt a dynamic-prompt or SCREEN workaround,
+connect/control ROROLEE, invoke an Agent or Generic I/O endpoint, implement a
+production adapter, begin the LED Gate, or begin TASK-007. Await Owner review.
