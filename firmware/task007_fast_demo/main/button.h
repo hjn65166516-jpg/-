@@ -28,6 +28,7 @@ typedef struct {
     uint8_t idle_streak; /* consecutive HIGH samples before first arming */
     uint8_t low_streak;  /* consecutive pressed samples (debounce) */
     uint8_t high_streak; /* consecutive released samples (re-arm) */
+    int raw_level;       /* last sampled GPIO level; diagnostic only */
 } wq_button_t;
 
 /* Configure GPIO1 as input with pull-up. Never touches any other pin. */

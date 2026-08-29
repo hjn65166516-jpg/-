@@ -2,8 +2,9 @@
  * TASK-007 Phase 1 — deterministic JSONL Demo protocol (wq-demo-jsonl/1).
  *
  * Pure parsing/validation plus quest FSM. No stdio, no hardware, no LLM
- * text interpretation: the only accepted command is the closed allowlist
- * entry START_FIND_GREEN with a bounded request_id.
+ * text interpretation: the closed allowlist contains GET_READY and
+ * START_FIND_GREEN. GET_READY is diagnostic only; START_FIND_GREEN has a
+ * bounded request_id.
  */
 #pragma once
 
@@ -16,6 +17,10 @@
 /* request_id: 1..64 printable ASCII chars, excluding space, '"' and '\\'. */
 #define WQ_REQUEST_ID_MAX_LEN 64
 
+/* Bounded READY identity retained under the wq-demo-jsonl/1 contract. */
+#define WQ_FW_NAME     "task007-p2b"
+#define WQ_SCHEMA_NAME "wq-demo-jsonl/1"
+
 typedef enum {
     WQ_PARSE_OK = 0,
     WQ_PARSE_MALFORMED_JSON,
@@ -25,6 +30,7 @@ typedef enum {
 
 typedef enum {
     WQ_CMD_NONE = 0,
+    WQ_CMD_GET_READY,
     WQ_CMD_START_FIND_GREEN,
 } wq_cmd_type_t;
 
@@ -36,9 +42,11 @@ typedef struct {
 /*
  * Strictly parse one JSONL command line.
  *
- * Closed schema: a JSON object with exactly the members "type" and
- * "request_id". Unknown members, missing members, wrong types, unknown
- * command types, and out-of-bounds request_id values are all rejected.
+ * Closed schemas:
+ *   GET_READY: exactly {"type":"GET_READY"}
+ *   START_FIND_GREEN: exactly the members "type" and "request_id"
+ * Unknown members, missing members, wrong types, unknown command types,
+ * and out-of-bounds request_id values are all rejected.
  * `line` must be NUL-terminated; `len` is strlen(line).
  */
 wq_parse_status_t wq_parse_command(const char *line, size_t len,

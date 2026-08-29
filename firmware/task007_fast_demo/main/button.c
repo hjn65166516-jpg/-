@@ -16,6 +16,7 @@ esp_err_t wq_button_init(wq_button_t *button)
     button->idle_streak = 0;
     button->low_streak = 0;
     button->high_streak = 0;
+    button->raw_level = -1;
 
     const gpio_config_t config = {
         .pin_bit_mask = 1ULL << WQ_BUTTON_GPIO,
@@ -36,6 +37,7 @@ bool wq_button_poll(wq_button_t *button)
     }
 
     const int level = gpio_get_level(WQ_BUTTON_GPIO); /* 0 = pressed */
+    button->raw_level = level;
 
     switch (button->state) {
         case WQ_BUTTON_WAIT_IDLE:

@@ -33,3 +33,42 @@ Thumbs.db
 # External SDKs and local AI state
 external/
 .qwen/
+# =========================
+# Build artifacts
+# =========================
+*.obj
+*.o
+*.elf
+*.bin
+*.map
+
+# Test / diagnostic outputs
+probe_output.txt
+
+# ESP-IDF generated directories
+build/
+managed_components/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local environments
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem

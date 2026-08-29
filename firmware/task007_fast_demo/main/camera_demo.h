@@ -32,17 +32,28 @@ typedef enum {
     WQ_CAPTURE_OK = 0,     /* one frame with non-zero length captured */
     WQ_CAPTURE_TIMEOUT,    /* no frame arrived within the bounded wait */
     WQ_CAPTURE_EMPTY,      /* a frame arrived but had zero length */
+    WQ_CAPTURE_FORMAT_MISMATCH, /* frame is not driver-reported RGB565 */
 } wq_capture_status_t;
 
 typedef struct {
     uint32_t width;
     uint32_t height;
     size_t len; /* bytes */
+    uint32_t capture_us; /* esp_camera_fb_get() only; engineering metric */
 } wq_frame_meta_t;
 
+/* Synchronous, read-only access while the driver-owned framebuffer is valid.
+ * The pointer must not be retained, modified, persisted, or transmitted. */
+typedef void (*wq_camera_frame_visitor_t)(const uint8_t *data, size_t len,
+                                          uint32_t width, uint32_t height,
+                                          void *context);
+
 /*
- * Capture exactly one frame (grab-latest) and return its metadata. The
- * frame buffer is returned to the driver before this call exits: no pixel
- * data leaves this function, is persisted, or is transmitted.
+ * Capture exactly one frame (grab-latest), synchronously visit its read-only
+ * pixels, and return its metadata. The visitor runs exactly once after a
+ * successful non-empty acquisition. The frame buffer is returned to the
+ * driver exactly once before this call exits: no pixel pointer leaves this
+ * function, is persisted, or is transmitted.
  */
-wq_capture_status_t wq_camera_capture_one(wq_frame_meta_t *meta);
+wq_capture_status_t wq_camera_capture_one(
+    wq_frame_meta_t *meta, wq_camera_frame_visitor_t visitor, void *context);

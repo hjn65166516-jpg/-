@@ -9,6 +9,8 @@
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_panel_vendor.h"
 
+#include "chinese_glyphs.h"
+
 /* Accepted LCD bring-up hardware parameters (unchanged). */
 #define LCD_SCLK        21
 #define LCD_MOSI        47
@@ -213,4 +215,116 @@ esp_err_t lcd_demo_render(const char *text)
 
     return esp_lcd_panel_draw_bitmap(
         s_panel, 0, 0, LCD_H_RES, LCD_V_RES, s_framebuffer);
+}
+
+esp_err_t lcd_demo_draw_rgb565_frame(const uint8_t *frame, size_t len,
+                                     uint32_t width, uint32_t height,
+                                     wq_rgb565_mapping_t mapping)
+{
+    if (frame == NULL || s_panel == NULL || s_framebuffer == NULL ||
+        width != LCD_H_RES || height != LCD_V_RES ||
+        len != (size_t)LCD_H_RES * LCD_V_RES * 2U ||
+        !wq_rgb565_to_lcd_be(frame, len, mapping, s_framebuffer, len)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    /* Never submit the driver-owned camera pointer. The persistent LCD
+     * framebuffer stays valid after the camera frame is returned. */
+    return esp_lcd_panel_draw_bitmap(s_panel, 0, 0, LCD_H_RES, LCD_V_RES,
+                                     s_framebuffer);
+}
+
+/* ---- Chinese text demo screens ---- */
+
+#define CN_W        18
+#define CN_H        18
+#define CN_SCALE    2
+#define CN_ADVANCE  (CN_W * CN_SCALE)
+#define CN_ROW_H    (CN_H * CN_SCALE)
+
+#define CN_COLOR_YELLOW 0xFFE0
+
+static void put_chinese_char(int origin_x, int origin_y,
+                             const uint8_t *rows, uint16_t color)
+{
+    for (int row = 0; row < CN_H; ++row) {
+        const uint8_t *byte_ptr = rows + (size_t)row * 3;
+        for (int col = 0; col < CN_W; ++col) {
+            const int byte_idx = col / 8;
+            const int bit_pos = 7 - (col % 8);
+            if (byte_ptr[byte_idx] & (1U << bit_pos)) {
+                for (int dy = 0; dy < CN_SCALE; ++dy) {
+                    for (int dx = 0; dx < CN_SCALE; ++dx) {
+                        put_pixel(origin_x + col * CN_SCALE + dx,
+                                  origin_y + row * CN_SCALE + dy,
+                                  color);
+                    }
+                }
+            }
+        }
+    }
+}
+
+static void draw_chinese_line(const uint32_t *codepoints, int count,
+                              int y, uint16_t color)
+{
+    const int total_w = count * CN_ADVANCE;
+    const int start_x = (LCD_H_RES - total_w) / 2;
+    for (int i = 0; i < count; ++i) {
+        const uint8_t *glyph = wq_chinese_glyph_rows(codepoints[i]);
+        if (glyph != NULL) {
+            put_chinese_char(start_x + i * CN_ADVANCE, y, glyph, color);
+        }
+    }
+}
+
+static void flush_lcd(void)
+{
+    esp_lcd_panel_draw_bitmap(
+        s_panel, 0, 0, LCD_H_RES, LCD_V_RES, s_framebuffer);
+}
+
+void lcd_demo_show_quest_screen(void)
+{
+    if (s_framebuffer == NULL) return;
+    fill_framebuffer(COLOR_BLACK);
+
+    draw_chinese_line((const uint32_t[]){0x9644,0x8FD1,0x6709,0x6CA1,0x6709}, 5, 30, COLOR_GREEN);
+    draw_chinese_line((const uint32_t[]){0x7EFF,0x8272,0x7684,0x4E1C,0x897F,0xFF1F}, 6, 72, COLOR_GREEN);
+    draw_chinese_line((const uint32_t[]){0x6211,0x4EEC,0x4E00,0x8D77}, 4, 140, COLOR_WHITE);
+    draw_chinese_line((const uint32_t[]){0x627E,0x627E,0x770B,0x3002}, 4, 182, COLOR_WHITE);
+
+    flush_lcd();
+}
+
+void lcd_demo_show_recognizing(void)
+{
+    if (s_framebuffer == NULL) return;
+    fill_framebuffer(COLOR_BLACK);
+
+    draw_chinese_line((const uint32_t[]){0x6B63,0x5728,0x8BC6,0x522B,0x4E2D,0xFF0C}, 6, 80, CN_COLOR_YELLOW);
+    draw_chinese_line((const uint32_t[]){0x8BF7,0x7B49,0x4E00,0x4E0B,0x3002}, 5, 122, CN_COLOR_YELLOW);
+
+    flush_lcd();
+}
+
+void lcd_demo_show_success(void)
+{
+    if (s_framebuffer == NULL) return;
+    fill_framebuffer(COLOR_BLACK);
+
+    draw_chinese_line((const uint32_t[]){0x627E,0x5230,0x4E86,0xFF01}, 4, 50, COLOR_GREEN);
+    draw_chinese_line((const uint32_t[]){0x4F60,0x89C2,0x5BDF,0x5F97,0x771F,0x4ED4,0x7EC6,0xFF01}, 8, 120, COLOR_GREEN);
+
+    flush_lcd();
+}
+
+void lcd_demo_show_retry(void)
+{
+    if (s_framebuffer == NULL) return;
+    fill_framebuffer(COLOR_BLACK);
+
+    draw_chinese_line((const uint32_t[]){0x518D,0x6362,0x4E2A,0x89D2,0x5EA6,0x770B,0x770B,0x5427}, 8, 40, COLOR_WHITE);
+    draw_chinese_line((const uint32_t[]){0x6211,0x966A,0x4F60,0x4E00,0x8D77,0x627E,0x3002}, 7, 110, COLOR_WHITE);
+
+    flush_lcd();
 }

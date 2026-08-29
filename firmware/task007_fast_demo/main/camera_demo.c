@@ -1,6 +1,7 @@
 #include "camera_demo.h"
 
 #include "esp_camera.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -90,7 +91,8 @@ bool wq_camera_is_ready(void)
     return s_ready;
 }
 
-wq_capture_status_t wq_camera_capture_one(wq_frame_meta_t *meta)
+wq_capture_status_t wq_camera_capture_one(
+    wq_frame_meta_t *meta, wq_camera_frame_visitor_t visitor, void *context)
 {
     if (!s_ready) {
         return WQ_CAPTURE_TIMEOUT;
@@ -98,7 +100,10 @@ wq_capture_status_t wq_camera_capture_one(wq_frame_meta_t *meta)
 
     /* The accepted esp32-camera component bounds this wait internally
      * (4 s); a stalled sensor still fails closed with a NULL frame. */
+    const int64_t capture_started_us = esp_timer_get_time();
     camera_fb_t *fb = esp_camera_fb_get();
+    const int64_t capture_elapsed_us =
+        esp_timer_get_time() - capture_started_us;
     if (fb == NULL) {
         return WQ_CAPTURE_TIMEOUT;
     }
@@ -108,9 +113,25 @@ wq_capture_status_t wq_camera_capture_one(wq_frame_meta_t *meta)
         return WQ_CAPTURE_EMPTY;
     }
 
+    /* Never interpret two-byte YUV or another same-sized payload as RGB565.
+     * The visitor is the only path to preview, diagnostics, and verifier. */
+    if (fb->format != PIXFORMAT_RGB565) {
+        esp_camera_fb_return(fb);
+        return WQ_CAPTURE_FORMAT_MISMATCH;
+    }
+
     meta->width = fb->width;
     meta->height = fb->height;
     meta->len = fb->len;
+    meta->capture_us = capture_elapsed_us > UINT32_MAX
+                           ? UINT32_MAX
+                           : (uint32_t)capture_elapsed_us;
+
+    /* The verifier executes synchronously while the driver owns a valid
+     * framebuffer. It receives a const view and cannot retain ownership. */
+    visitor(fb->buf, fb->len, fb->width, fb->height, context);
+
+    /* Exactly one return on every successful acquisition path. */
     esp_camera_fb_return(fb);
     return WQ_CAPTURE_OK;
 }

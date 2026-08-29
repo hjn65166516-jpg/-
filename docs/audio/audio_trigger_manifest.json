@@ -1,0 +1,155 @@
+{
+  "schema": "wonder-quest-audio-trigger-manifest/1",
+  "locale": "zh-CN",
+  "audience_age": "6-9",
+  "assets_root": "assets/audio",
+  "playback": {
+    "mode": "fixed_file",
+    "allow_realtime_tts": false,
+    "queue_policy": "serial",
+    "missing_asset_policy": "log_and_continue_ui"
+  },
+  "voice_style": {
+    "delivery": [
+      "natural",
+      "steady",
+      "slightly_slow"
+    ],
+    "avoid": [
+      "win_or_lose_sound_effects",
+      "pressure_language",
+      "exaggerated_praise"
+    ]
+  },
+  "entries": [
+    {
+      "id": "QUEST_L1",
+      "mode": "live",
+      "ui_text": "附近有没有绿色的东西？我们一起找找看 🌱",
+      "voice_script": "附近有没有绿色的东西？我们一起找找看。",
+      "audio_file": "assets/audio/quest_l1.wav",
+      "trigger": {
+        "source": "pc_task",
+        "event": "TASK_LEVEL_SELECTED",
+        "where": {
+          "level": "L1"
+        }
+      },
+      "dedupe_key": "task_session_id"
+    },
+    {
+      "id": "QUEST_L2",
+      "mode": "display_only",
+      "ui_text": "找一个绿色，而且比手掌大的东西。慢慢找，看看哪里有。",
+      "voice_script": "找一个绿色，而且比手掌大的东西。慢慢找，看看哪里有。",
+      "audio_file": "assets/audio/quest_l2.wav",
+      "trigger": {
+        "source": "pc_task",
+        "event": "TASK_LEVEL_SELECTED",
+        "where": {
+          "level": "L2"
+        }
+      },
+      "dedupe_key": "task_session_id"
+    },
+    {
+      "id": "QUEST_L3",
+      "mode": "display_only",
+      "ui_text": "先找到一个绿色的东西，再找一个蓝色的东西。我们一步一步来。",
+      "voice_script": "先找到一个绿色的东西，再找一个蓝色的东西。我们一步一步来。",
+      "audio_file": "assets/audio/quest_l3.wav",
+      "trigger": {
+        "source": "pc_task",
+        "event": "TASK_LEVEL_SELECTED",
+        "where": {
+          "level": "L3"
+        }
+      },
+      "dedupe_key": "task_session_id"
+    },
+    {
+      "id": "CAMERA_READY",
+      "mode": "live",
+      "ui_text": "我准备好啦。找到以后，让我看一看，再按一下按钮。",
+      "voice_script": "我准备好啦。找到以后，让我看一看，再按一下按钮。",
+      "audio_file": "assets/audio/camera_ready.wav",
+      "trigger": {
+        "source": "device",
+        "event": "READY",
+        "where": {
+          "camera": "ok"
+        }
+      },
+      "dedupe_key": "device_ready_transition"
+    },
+    {
+      "id": "CAPTURE",
+      "mode": "live",
+      "ui_text": "收到，我们一起来看看。",
+      "voice_script": "收到，我们一起来看看。",
+      "audio_file": "assets/audio/capture.wav",
+      "trigger": {
+        "source": "device",
+        "event": "CAPTURE_START",
+        "where": {}
+      },
+      "dedupe_key": "count"
+    },
+    {
+      "id": "UNCERTAIN",
+      "mode": "live",
+      "ui_text": "这次还不太确定。没关系，换个角度，再试试看。",
+      "voice_script": "这次还不太确定。没关系，换个角度，再试试看。",
+      "audio_file": "assets/audio/uncertain.wav",
+      "trigger": {
+        "source": "firmware_diagnostic",
+        "event": "VERIFY_RESULT",
+        "where": {
+          "result": "UNCERTAIN"
+        }
+      },
+      "dedupe_key": "count"
+    },
+    {
+      "id": "SUCCESS",
+      "mode": "live",
+      "ui_text": "找到了！你发现绿色啦。",
+      "voice_script": "找到了！你发现绿色啦。",
+      "audio_file": "assets/audio/success.wav",
+      "trigger": {
+        "source": "authoritative_domain",
+        "event": "VERIFY_SUCCESS",
+        "where": {}
+      },
+      "dedupe_key": "domain_event_id"
+    },
+    {
+      "id": "WORLD_GROWTH",
+      "mode": "live",
+      "ui_text": "你的发现让小世界长出了一点新绿。",
+      "voice_script": "你的发现让小世界长出了一点新绿。",
+      "audio_file": "assets/audio/world_growth.wav",
+      "trigger": {
+        "source": "authoritative_domain",
+        "event": "WORLD_UPDATED",
+        "where": {
+          "reward": "ADD_TREE"
+        }
+      },
+      "dedupe_key": "domain_event_id"
+    }
+  ],
+  "blocked_mappings": [
+    {
+      "source": "firmware_diagnostic",
+      "event": "VERIFY_RESULT",
+      "where": {
+        "result": "SUCCESS"
+      },
+      "must_not_trigger": [
+        "SUCCESS",
+        "WORLD_GROWTH"
+      ]
+    }
+  ]
+}

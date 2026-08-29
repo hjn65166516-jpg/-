@@ -34,7 +34,16 @@ wq_parse_status_t wq_parse_command(const char *line, size_t len,
 
     wq_parse_status_t status = WQ_PARSE_MALFORMED_JSON;
 
-    if (cJSON_IsObject(root) && cJSON_GetArraySize(root) == 2) {
+    if (cJSON_IsObject(root) && cJSON_GetArraySize(root) == 1) {
+        const cJSON *type =
+            cJSON_GetObjectItemCaseSensitive(root, "type");
+
+        if (cJSON_IsString(type) && type->valuestring != NULL &&
+            strcmp(type->valuestring, "GET_READY") == 0) {
+            out->cmd = WQ_CMD_GET_READY;
+            status = WQ_PARSE_OK;
+        }
+    } else if (cJSON_IsObject(root) && cJSON_GetArraySize(root) == 2) {
         const cJSON *type =
             cJSON_GetObjectItemCaseSensitive(root, "type");
         const cJSON *request_id =
@@ -42,7 +51,10 @@ wq_parse_status_t wq_parse_command(const char *line, size_t len,
 
         if (cJSON_IsString(type) && cJSON_IsString(request_id) &&
             type->valuestring != NULL && request_id->valuestring != NULL) {
-            if (strcmp(type->valuestring, "START_FIND_GREEN") != 0) {
+            if (strcmp(type->valuestring, "GET_READY") == 0) {
+                /* request_id is an extra member for the one-field command. */
+                status = WQ_PARSE_MALFORMED_JSON;
+            } else if (strcmp(type->valuestring, "START_FIND_GREEN") != 0) {
                 status = WQ_PARSE_UNKNOWN_TYPE;
             } else if (!request_id_is_valid(request_id->valuestring)) {
                 status = WQ_PARSE_BAD_REQUEST_ID;
