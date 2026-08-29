@@ -1,0 +1,22 @@
+# TASK-007 Phase 1 test/demo firmware — ESP32-S3 AIoT Basic V2
+# PC Bridge <-> USB Serial / JSONL deterministic command loop (DEC-015 waiver).
+
+CONFIG_IDF_TARGET="esp32s3"
+
+# Accepted board baseline: 16 MB flash and 8 MB octal PSRAM.
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+
+# COM15 is the ESP32-S3 USB Serial/JTAG interface. It is the primary console
+# so the JSONL command loop can use stdin/stdout over the same port.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# Keep the console stream pure JSONL: no ESP_LOG noise mixed into the
+# protocol channel. All diagnostics travel as JSONL messages.
+CONFIG_LOG_DEFAULT_LEVEL_NONE=y
+
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y

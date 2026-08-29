@@ -1,0 +1,1 @@
+"""Wonder Quest application package."""
